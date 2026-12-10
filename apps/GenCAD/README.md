@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <a href="#screenshots">Screenshots</a> ·
+  <a href="#upstream-interface-examples">Upstream interface examples</a> ·
   <a href="#why-gencad">Why GenCAD</a> ·
   <a href="#what-works-today">What works today</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -44,7 +44,9 @@
   <a href="#license-and-credits">License and credits</a>
 </p>
 
-## Screenshots
+## Upstream interface examples
+
+These illustrations document the original editor, not screenshots of this Classic workspace.
 
 <table>
   <tr>

@@ -37,4 +37,3 @@ for im, stem in [(stable,"gencad"),(night,"gencad-nightly")]:
     "stable_background":"#152748", "nightly_background":"#39244f",
     "foreground":["#eef5ff","#71edd4"], "master":"1024 pixels; fixed vector coordinates",
 }, indent=2)+'\n')
-

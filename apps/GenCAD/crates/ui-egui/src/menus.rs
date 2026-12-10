@@ -925,6 +925,12 @@ fn switch_on_hover(ctx: &egui::Context, titles: &[egui::Response]) {
 /// palette when it is open (typed XREF only opens it); other items clear pending command-line
 /// text and start their command interactively.
 pub fn activate(app: &mut CadApp, id: &str) {
+    // Switching or resetting the workspace must not erase text mid-command or cancel a
+    // drawing's deferred paste. These actions change presentation, not document input.
+    if crate::classic::is_command(id) {
+        let _ = app.run(id, Value::Null);
+        return;
+    }
     if id == "ui.toggle.quickcalc" {
         run_transparent(app, id);
         return;

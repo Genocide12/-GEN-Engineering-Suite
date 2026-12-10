@@ -372,7 +372,9 @@ mod tests {
         assert!(classic.layout().contains(&Panel::Layers));
         menus::activate(&mut app, DRAW[0].1);
         assert_eq!(app.session.running.as_ref().map(|command| command.id.as_str()), Some("line"));
-        app.set_workspace_mode(Mode::Modern);
+        app.cmd.buffer = "10,20".to_owned();
+        menus::activate(&mut app, "ui.workspace.modern");
+        assert_eq!(app.cmd.buffer, "10,20");
         assert_eq!(app.ui.docking, modern);
         assert_eq!(app.session.running.as_ref().map(|command| command.id.as_str()), Some("line"));
         app.set_workspace_mode(Mode::Classic2014);
