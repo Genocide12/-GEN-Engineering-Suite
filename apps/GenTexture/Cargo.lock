@@ -2839,6 +2839,302 @@ dependencies = [
 ]
 
 [[package]]
+name = "gentexture"
+version = "0.7.3"
+dependencies = [
+ "craft-control",
+ "craft-host",
+ "craft-image-codecs",
+ "craft-menu",
+ "craft-nightly",
+ "craft-tablet",
+ "craft-update",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "gentexture-automation",
+ "gentexture-engine",
+ "gentexture-ui-egui",
+ "image",
+ "log",
+ "rfd",
+ "ron",
+ "rustix 1.1.6",
+ "serde_json",
+ "winit",
+ "winresource",
+ "winsafe",
+ "x11rb-protocol",
+]
+
+[[package]]
+name = "gentexture-automation"
+version = "0.7.3"
+dependencies = [
+ "base64 0.22.1",
+ "cap-std",
+ "craft-automation",
+ "craft-control",
+ "dirs",
+ "gentexture-engine",
+ "gentexture-formats",
+ "gentexture-render",
+ "getrandom 0.3.4",
+ "image",
+ "log",
+ "rayon",
+ "rmcp",
+ "rustix 1.1.6",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "gentexture-bake"
+version = "0.7.3"
+dependencies = [
+ "bytemuck",
+ "gentexture-core",
+ "gentexture-geom",
+ "gentexture-texel",
+ "rayon",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gentexture-cli"
+version = "0.7.3"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "gentexture-automation",
+ "gentexture-engine",
+ "gentexture-render",
+ "image",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "winresource",
+]
+
+[[package]]
+name = "gentexture-compose"
+version = "0.7.3"
+dependencies = [
+ "gentexture-core",
+ "gentexture-geom",
+ "gentexture-texel",
+ "half",
+ "rayon",
+ "sysinfo 0.40.1",
+]
+
+[[package]]
+name = "gentexture-core"
+version = "0.7.3"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gentexture-engine"
+version = "0.7.3"
+dependencies = [
+ "chrono",
+ "craft-usd",
+ "epaint_default_fonts",
+ "gentexture-bake",
+ "gentexture-compose",
+ "gentexture-core",
+ "gentexture-formats",
+ "gentexture-geom",
+ "gentexture-paint",
+ "gentexture-texel",
+ "half",
+ "image",
+ "log",
+ "processkit",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sysinfo 0.40.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "gentexture-formats"
+version = "0.7.3"
+dependencies = [
+ "base64 0.22.1",
+ "bytemuck",
+ "cap-primitives",
+ "cap-std",
+ "craft-cms",
+ "craft-image-codecs",
+ "craft-materialx",
+ "craft-mcmat",
+ "craft-mesh",
+ "craft-psd",
+ "craft-tcraft",
+ "craft-usd",
+ "craft-zip",
+ "exr",
+ "flate2",
+ "gentexture-compose",
+ "gentexture-core",
+ "gentexture-geom",
+ "gentexture-texel",
+ "gltf",
+ "half",
+ "icu_normalizer",
+ "image",
+ "png 0.18.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sysinfo 0.40.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "winx",
+ "zip",
+]
+
+[[package]]
+name = "gentexture-geom"
+version = "0.7.3"
+dependencies = [
+ "glam 0.30.10",
+ "mikktspace",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gentexture-paint"
+version = "0.7.3"
+dependencies = [
+ "epaint_default_fonts",
+ "gentexture-compose",
+ "gentexture-core",
+ "gentexture-geom",
+ "gentexture-texel",
+ "harfrust 0.12.0",
+ "rayon",
+ "serde",
+ "serde_json",
+ "skrifa 0.44.0",
+]
+
+[[package]]
+name = "gentexture-render"
+version = "0.7.3"
+dependencies = [
+ "bytemuck",
+ "dirs",
+ "gentexture-bake",
+ "gentexture-compose",
+ "gentexture-core",
+ "gentexture-formats",
+ "gentexture-geom",
+ "gentexture-paint",
+ "gentexture-texel",
+ "half",
+ "image",
+ "log",
+ "naga",
+ "pollster 0.4.0",
+ "rayon",
+ "serde",
+ "tempfile",
+ "wasm-bindgen-futures",
+ "wgpu",
+]
+
+[[package]]
+name = "gentexture-texel"
+version = "0.7.3"
+
+[[package]]
+name = "gentexture-ui-egui"
+version = "0.7.3"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "craft-automation",
+ "craft-behavior",
+ "craft-control",
+ "craft-dialogs",
+ "craft-host",
+ "craft-i18n",
+ "craft-image-codecs",
+ "craft-keymap",
+ "craft-tablet",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-usd",
+ "craft-window",
+ "craft-zip",
+ "eframe",
+ "egui",
+ "egui-phosphor",
+ "egui_kittest",
+ "flate2",
+ "gentexture-automation",
+ "gentexture-engine",
+ "gentexture-render",
+ "image",
+ "js-sys",
+ "log",
+ "pollster 0.4.0",
+ "raw-window-handle",
+ "rayon",
+ "rfd",
+ "same-file",
+ "serde",
+ "serde_json",
+ "skera",
+ "skrifa 0.48.0",
+ "sys-locale",
+ "tempfile",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "winsafe",
+ "x11rb",
+ "xcap",
+ "zbus",
+ "zip",
+]
+
+[[package]]
+name = "gentexture-web"
+version = "0.7.3"
+dependencies = [
+ "eframe",
+ "gentexture-engine",
+ "gentexture-ui-egui",
+ "js-sys",
+ "log",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6363,302 +6659,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
 dependencies = [
  "winapi-util",
-]
-
-[[package]]
-name = "gentexture"
-version = "0.7.3"
-dependencies = [
- "craft-control",
- "craft-host",
- "craft-image-codecs",
- "craft-menu",
- "craft-nightly",
- "craft-tablet",
- "craft-update",
- "eframe",
- "egui",
- "egui_kittest",
- "image",
- "log",
- "rfd",
- "ron",
- "rustix 1.1.6",
- "serde_json",
- "gentexture-automation",
- "gentexture-engine",
- "gentexture-ui-egui",
- "winit",
- "winresource",
- "winsafe",
- "x11rb-protocol",
-]
-
-[[package]]
-name = "gentexture-automation"
-version = "0.7.3"
-dependencies = [
- "base64 0.22.1",
- "cap-std",
- "craft-automation",
- "craft-control",
- "dirs",
- "getrandom 0.3.4",
- "image",
- "log",
- "rayon",
- "rmcp",
- "rustix 1.1.6",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "gentexture-engine",
- "gentexture-formats",
- "gentexture-render",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "gentexture-bake"
-version = "0.7.3"
-dependencies = [
- "bytemuck",
- "rayon",
- "gentexture-core",
- "gentexture-geom",
- "gentexture-texel",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gentexture-cli"
-version = "0.7.3"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "image",
- "serde_json",
- "gentexture-automation",
- "gentexture-engine",
- "gentexture-render",
- "thiserror 2.0.21",
- "tokio",
- "winresource",
-]
-
-[[package]]
-name = "gentexture-compose"
-version = "0.7.3"
-dependencies = [
- "half",
- "rayon",
- "sysinfo 0.40.1",
- "gentexture-core",
- "gentexture-geom",
- "gentexture-texel",
-]
-
-[[package]]
-name = "gentexture-core"
-version = "0.7.3"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gentexture-engine"
-version = "0.7.3"
-dependencies = [
- "chrono",
- "craft-usd",
- "epaint_default_fonts",
- "half",
- "image",
- "log",
- "processkit",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "sysinfo 0.40.1",
- "tempfile",
- "gentexture-bake",
- "gentexture-compose",
- "gentexture-core",
- "gentexture-formats",
- "gentexture-geom",
- "gentexture-paint",
- "gentexture-texel",
- "thiserror 2.0.21",
- "tokio",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "gentexture-formats"
-version = "0.7.3"
-dependencies = [
- "base64 0.22.1",
- "bytemuck",
- "cap-primitives",
- "cap-std",
- "craft-cms",
- "craft-image-codecs",
- "craft-materialx",
- "craft-mcmat",
- "craft-mesh",
- "craft-psd",
- "craft-tcraft",
- "craft-usd",
- "craft-zip",
- "exr",
- "flate2",
- "gltf",
- "half",
- "icu_normalizer",
- "image",
- "png 0.18.1",
- "rayon",
- "serde",
- "serde_json",
- "sysinfo 0.40.1",
- "tempfile",
- "gentexture-compose",
- "gentexture-core",
- "gentexture-geom",
- "gentexture-texel",
- "thiserror 2.0.21",
- "winx",
- "zip",
-]
-
-[[package]]
-name = "gentexture-geom"
-version = "0.7.3"
-dependencies = [
- "glam 0.30.10",
- "mikktspace",
- "rayon",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gentexture-paint"
-version = "0.7.3"
-dependencies = [
- "epaint_default_fonts",
- "harfrust 0.12.0",
- "rayon",
- "serde",
- "serde_json",
- "skrifa 0.44.0",
- "gentexture-compose",
- "gentexture-core",
- "gentexture-geom",
- "gentexture-texel",
-]
-
-[[package]]
-name = "gentexture-render"
-version = "0.7.3"
-dependencies = [
- "bytemuck",
- "dirs",
- "half",
- "image",
- "log",
- "naga",
- "pollster 0.4.0",
- "rayon",
- "serde",
- "tempfile",
- "gentexture-bake",
- "gentexture-compose",
- "gentexture-core",
- "gentexture-formats",
- "gentexture-geom",
- "gentexture-paint",
- "gentexture-texel",
- "wasm-bindgen-futures",
- "wgpu",
-]
-
-[[package]]
-name = "gentexture-texel"
-version = "0.7.3"
-
-[[package]]
-name = "gentexture-ui-egui"
-version = "0.7.3"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "craft-automation",
- "craft-behavior",
- "craft-control",
- "craft-dialogs",
- "craft-host",
- "craft-i18n",
- "craft-image-codecs",
- "craft-keymap",
- "craft-tablet",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-usd",
- "craft-window",
- "craft-zip",
- "eframe",
- "egui",
- "egui-phosphor",
- "egui_kittest",
- "flate2",
- "image",
- "js-sys",
- "log",
- "pollster 0.4.0",
- "raw-window-handle",
- "rayon",
- "rfd",
- "same-file",
- "serde",
- "serde_json",
- "skera",
- "skrifa 0.48.0",
- "sys-locale",
- "tempfile",
- "gentexture-automation",
- "gentexture-engine",
- "gentexture-render",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "winsafe",
- "x11rb",
- "xcap",
- "zbus",
- "zip",
-]
-
-[[package]]
-name = "gentexture-web"
-version = "0.7.3"
-dependencies = [
- "eframe",
- "js-sys",
- "log",
- "gentexture-engine",
- "gentexture-ui-egui",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]
