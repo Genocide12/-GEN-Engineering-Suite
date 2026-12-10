@@ -214,10 +214,17 @@ mod web {
                         if let Some(prefs) = cc.storage.and_then(|s| s.get_string(gencad_ui_egui::PREFS_KEY)) {
                             app.load_prefs(&prefs);
                         }
-                        if let Some(layout) = cc.storage.and_then(|s| s.get_string(crate::panel_layout::KEY))
-                            && let Err(error) = crate::panel_layout::restore(&mut app.ui, &layout)
-                        {
-                            log::warn!("panel layout was not restored: {error}");
+                        let layout = cc.storage.and_then(|s| s.get_string(crate::panel_layout::KEY));
+                        let narrow = web_sys::window()
+                            .and_then(|window| window.match_media("(max-width: 709px)").ok().flatten())
+                            .is_some_and(|media| media.matches());
+                        if crate::use_compact_first_workspace(narrow, layout.is_some(), app_bridge.is_some()) {
+                            app.set_workspace_mode(gencad_ui_egui::classic::Mode::Classic2014);
+                        }
+                        if let Some(layout) = layout.as_deref() {
+                            if let Err(error) = crate::panel_layout::restore(&mut app.ui, layout) {
+                                log::warn!("panel layout was not restored: {error}");
+                            }
                         }
                         // `?cpu`: no render state for the app, so the canvas draws with egui shapes.
                         if !crate::wants_cpu(&query())
@@ -306,6 +313,12 @@ fn push_title(sent: &mut Option<String>, name: Option<&str>, dirty: bool, write:
     }
 }
 
+/// Fresh phone-sized editors need a canvas that isn't covered by desktop palettes.
+#[cfg(any(target_arch = "wasm32", test))]
+fn use_compact_first_workspace(narrow: bool, has_saved_layout: bool, embedded: bool) -> bool {
+    narrow && !has_saved_layout && !embedded
+}
+
 #[cfg(target_arch = "wasm32")]
 mod upload;
 
@@ -321,7 +334,15 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{document_title, push_title, title_to_send, wants_cpu};
+    use super::{document_title, push_title, title_to_send, use_compact_first_workspace, wants_cpu};
+
+    #[test]
+    fn only_a_fresh_narrow_standalone_editor_defaults_to_classic() {
+        assert!(use_compact_first_workspace(true, false, false));
+        assert!(!use_compact_first_workspace(true, true, false));
+        assert!(!use_compact_first_workspace(false, false, false));
+        assert!(!use_compact_first_workspace(true, false, true));
+    }
 
     /// Guards the `?cpu` URL flag: only a whole `cpu` query parameter (bare or with a value)
     /// selects the CPU canvas, so `?sample` and `?gpucpu` stay on the GPU path.
