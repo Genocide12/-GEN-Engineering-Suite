@@ -1,0 +1,6 @@
+{
+  "name": "GenPDF",
+  "upstream": "storytold/pdfcraft",
+  "branch": "main",
+  "revision": "deb20c391c1068e6482885b698a6f564d80c5472"
+}

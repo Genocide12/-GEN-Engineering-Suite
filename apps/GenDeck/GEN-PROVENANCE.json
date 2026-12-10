@@ -1,0 +1,6 @@
+{
+  "name": "GenDeck",
+  "upstream": "storytold/deckcraft",
+  "branch": "main",
+  "revision": "d35f2a87829daacc876cc76e3a057bbd02030a21"
+}
