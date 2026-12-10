@@ -33,8 +33,8 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        # `cadcraft` is the launcher and `cadcraft-bin` the GUI it starts with the private profile.
-        if name not in {"cadcraft", "cadcraft-bin", "cadcraft-nightly.png"} and not notice(name):
+        # `gencad` is the launcher and `gencad-bin` the GUI it starts with the private profile.
+        if name not in {"gencad", "gencad-bin", "gencad-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")

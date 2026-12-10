@@ -1,9 +1,9 @@
 //! User shortcuts are checked however they arrive: `ui.set` drops what the preferences would,
 //! and a malformed preference value leaves the shortcuts as they are.
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::control::{ControlRequest, Outcome, handle};
-use cadcraft_ui_egui::{CadApp, Services};
+use gencad_engine::Session;
+use gencad_ui_egui::control::{ControlRequest, Outcome, handle};
+use gencad_ui_egui::{CadApp, Services};
 use serde_json::{Value, json};
 
 fn call(app: &mut CadApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
@@ -18,7 +18,7 @@ fn call(app: &mut CadApp, ctx: &egui::Context, method: &str, params: Value) -> V
 fn ui_set_keeps_only_shortcuts_the_preferences_would() {
     let mut app = CadApp::new(Session::new(), Services::default());
     let ctx = egui::Context::default();
-    cadcraft_ui_egui::framework::install_headless(&ctx);
+    gencad_ui_egui::framework::install_headless(&ctx);
     let v = call(
         &mut app,
         &ctx,

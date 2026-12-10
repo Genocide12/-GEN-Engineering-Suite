@@ -1,22 +1,22 @@
 //! A save over the drawing's own file refuses when another program changed the file after it was
-//! opened or last saved here (CADCraft keeps no file open, so nothing else would stop it), and
-//! `overwrite: true` replaces it anyway. The hooks are the same `cadcraft_io` ones the other
+//! opened or last saved here (GenCAD keeps no file open, so nothing else would stop it), and
+//! `overwrite: true` replaces it anyway. The hooks are the same `gencad_io` ones the other
 //! modules of this harness install.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::cmd::file::{IoHooks, set_io};
+use gencad_engine::Session;
+use gencad_engine::cmd::file::{IoHooks, set_io};
 use serde_json::json;
 
 fn hooks() {
     set_io(IoHooks {
-        read: |b, n| cadcraft_io::read(b, n).map_err(|e| e.to_string()),
-        write: |d, n| cadcraft_io::write(d, n).map_err(|e| e.to_string()),
+        read: |b, n| gencad_io::read(b, n).map_err(|e| e.to_string()),
+        write: |d, n| gencad_io::write(d, n).map_err(|e| e.to_string()),
         plot: None,
     });
 }
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cadcraft-disk-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gencad-disk-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -135,8 +135,8 @@ fn outside_the_write_root_the_roots_refuse_before_the_file_is_compared() {
     std::fs::write(&file, &theirs).unwrap();
     add_circle(&mut s, 5.0);
 
-    let roots = cadcraft_engine::file_access::AutomationRoots::new(Some(&inside), Some(&inside)).unwrap();
-    let e = cadcraft_engine::file_access::confine(roots.as_ref(), || s.execute("qsave", &json!({}))).unwrap_err().to_string();
+    let roots = gencad_engine::file_access::AutomationRoots::new(Some(&inside), Some(&inside)).unwrap();
+    let e = gencad_engine::file_access::confine(roots.as_ref(), || s.execute("qsave", &json!({}))).unwrap_err().to_string();
     assert!(e.contains("automation path rejected") && !e.contains("changed on disk"), "{e}");
     assert_eq!(std::fs::read(&file).unwrap(), theirs);
     let _ = std::fs::remove_dir_all(&dir);

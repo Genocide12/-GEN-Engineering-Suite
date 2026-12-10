@@ -739,13 +739,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
-name = "cadcraft"
+name = "gencad"
 version = "0.21.0"
 dependencies = [
- "cadcraft-engine",
- "cadcraft-io",
- "cadcraft-mcp",
- "cadcraft-ui-egui",
+ "gencad-engine",
+ "gencad-io",
+ "gencad-mcp",
+ "gencad-ui-egui",
  "chrono",
  "clap",
  "craft-automation",
@@ -777,13 +777,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-cli"
+name = "gencad-cli"
 version = "0.21.0"
 dependencies = [
- "cadcraft-engine",
- "cadcraft-io",
- "cadcraft-mcp",
- "cadcraft-render",
+ "gencad-engine",
+ "gencad-io",
+ "gencad-mcp",
+ "gencad-render",
  "clap",
  "clap_complete",
  "clap_mangen",
@@ -793,28 +793,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-color"
+name = "gencad-color"
 version = "0.21.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "cadcraft-constraints"
+name = "gencad-constraints"
 version = "0.21.0"
 dependencies = [
- "cadcraft-doc",
- "cadcraft-geom",
+ "gencad-doc",
+ "gencad-geom",
  "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "cadcraft-doc"
+name = "gencad-doc"
 version = "0.21.0"
 dependencies = [
- "cadcraft-color",
- "cadcraft-geom",
+ "gencad-color",
+ "gencad-geom",
  "craft-dxf",
  "serde",
  "serde_json",
@@ -822,16 +822,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-engine"
+name = "gencad-engine"
 version = "0.21.0"
 dependencies = [
- "cadcraft-color",
- "cadcraft-constraints",
- "cadcraft-doc",
- "cadcraft-fonts",
- "cadcraft-geom",
- "cadcraft-io",
- "cadcraft-render",
+ "gencad-color",
+ "gencad-constraints",
+ "gencad-doc",
+ "gencad-fonts",
+ "gencad-geom",
+ "gencad-io",
+ "gencad-render",
  "chrono",
  "craft-control",
  "craft-csv",
@@ -847,10 +847,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-fonts"
+name = "gencad-fonts"
 version = "0.21.0"
 dependencies = [
- "cadcraft-geom",
+ "gencad-geom",
  "craft-dxf",
  "craft-font-catalog",
  "craft-shx",
@@ -862,22 +862,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-geom"
+name = "gencad-geom"
 version = "0.21.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "cadcraft-io"
+name = "gencad-io"
 version = "0.21.0"
 dependencies = [
  "acadrust",
- "cadcraft-color",
- "cadcraft-doc",
- "cadcraft-fonts",
- "cadcraft-geom",
- "cadcraft-render",
+ "gencad-color",
+ "gencad-doc",
+ "gencad-fonts",
+ "gencad-geom",
+ "gencad-render",
  "craft-dwg",
  "craft-dxf",
  "craft-image-codecs",
@@ -895,12 +895,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-mcp"
+name = "gencad-mcp"
 version = "0.21.0"
 dependencies = [
- "cadcraft-engine",
- "cadcraft-io",
- "cadcraft-render",
+ "gencad-engine",
+ "gencad-io",
+ "gencad-render",
  "clap",
  "craft-automation",
  "craft-control",
@@ -914,13 +914,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-render"
+name = "gencad-render"
 version = "0.21.0"
 dependencies = [
- "cadcraft-color",
- "cadcraft-doc",
- "cadcraft-fonts",
- "cadcraft-geom",
+ "gencad-color",
+ "gencad-doc",
+ "gencad-fonts",
+ "gencad-geom",
  "craft-image-codecs",
  "lyon_tessellation",
  "rayon",
@@ -929,16 +929,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-ui-egui"
+name = "gencad-ui-egui"
 version = "0.21.0"
 dependencies = [
- "cadcraft-color",
- "cadcraft-doc",
- "cadcraft-engine",
- "cadcraft-fonts",
- "cadcraft-geom",
- "cadcraft-io",
- "cadcraft-render",
+ "gencad-color",
+ "gencad-doc",
+ "gencad-engine",
+ "gencad-fonts",
+ "gencad-geom",
+ "gencad-io",
+ "gencad-render",
  "chrono",
  "craft-automation",
  "craft-behavior",
@@ -964,13 +964,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "cadcraft-web"
+name = "gencad-web"
 version = "0.21.0"
 dependencies = [
- "cadcraft-engine",
- "cadcraft-fonts",
- "cadcraft-io",
- "cadcraft-ui-egui",
+ "gencad-engine",
+ "gencad-fonts",
+ "gencad-io",
+ "gencad-ui-egui",
  "craft-web-api",
  "craft-web-host",
  "eframe",

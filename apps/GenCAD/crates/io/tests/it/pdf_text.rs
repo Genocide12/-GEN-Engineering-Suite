@@ -6,9 +6,9 @@
 //! The fonts are tiny synthetic TrueType files built by the shared test helper in
 //! `crates/fonts/tests/support/sfnt.rs` (no font files in the repository).
 
-use cadcraft_doc::{Common, Drawing, EntityKind, Space, Text, TextStyle, Viewport};
-use cadcraft_geom::{Vec2, Vec3};
-use cadcraft_io::plot;
+use gencad_doc::{Common, Drawing, EntityKind, Space, Text, TextStyle, Viewport};
+use gencad_geom::{Vec2, Vec3};
+use gencad_io::plot;
 use serde_json::json;
 
 use crate::pdf_read;
@@ -46,10 +46,10 @@ const THAI: [char; 5] = ['\u{0E19}', '\u{0E32}', '\u{0E33}', '\u{0E49}', '\u{0E4
 fn fonts() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        cadcraft_fonts::ttf::register("cadcraft-pdf-test.ttf", test_font(0, 3));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-restricted.ttf", test_font(0x0002, 3));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-short-hmtx.ttf", test_font(0, 1));
-        cadcraft_fonts::ttf::register("cadcraft-pdf-thai.ttf", font_of(0, THAI.len() + 1, &THAI));
+        gencad_fonts::ttf::register("gencad-pdf-test.ttf", test_font(0, 3));
+        gencad_fonts::ttf::register("gencad-pdf-restricted.ttf", test_font(0x0002, 3));
+        gencad_fonts::ttf::register("gencad-pdf-short-hmtx.ttf", test_font(0, 1));
+        gencad_fonts::ttf::register("gencad-pdf-thai.ttf", font_of(0, THAI.len() + 1, &THAI));
     });
 }
 
@@ -80,10 +80,10 @@ fn text(d: &mut Drawing, space: &Space, style: &str, at: (f64, f64), value: &str
 fn drawing() -> Drawing {
     fonts();
     let mut d = Drawing::new_metric();
-    style(&mut d, "Real", "cadcraft-pdf-test.ttf");
-    style(&mut d, "Locked", "cadcraft-pdf-restricted.ttf");
-    style(&mut d, "Short", "cadcraft-pdf-short-hmtx.ttf");
-    style(&mut d, "Thai", "cadcraft-pdf-thai.ttf");
+    style(&mut d, "Real", "gencad-pdf-test.ttf");
+    style(&mut d, "Locked", "gencad-pdf-restricted.ttf");
+    style(&mut d, "Short", "gencad-pdf-short-hmtx.ttf");
+    style(&mut d, "Thai", "gencad-pdf-thai.ttf");
     d
 }
 
@@ -160,8 +160,8 @@ fn the_subset_is_a_valid_truetype_font() {
     text(&mut d, &Space::Model, "Real", (0.0, 0.0), "A", (0.0, 1.0, 0.0));
     let doc = pdf(&d, &Space::Model, json!({}));
     let file = doc.pages[0].fonts[0].font_file.clone().expect("an embedded font file");
-    let face = cadcraft_fonts::ttf::Face::new(std::sync::Arc::new(file.clone()), 0).expect("the subset parses");
-    assert_eq!(cadcraft_fonts::subset::embedding(&face), cadcraft_fonts::subset::Embedding::Allowed);
+    let face = gencad_fonts::ttf::Face::new(std::sync::Arc::new(file.clone()), 0).expect("the subset parses");
+    assert_eq!(gencad_fonts::subset::embedding(&face), gencad_fonts::subset::Embedding::Allowed);
     // Glyph A kept, B (unused) left out: the subset is smaller than the font.
     assert!(file.len() < test_font(0, 3).len());
 }

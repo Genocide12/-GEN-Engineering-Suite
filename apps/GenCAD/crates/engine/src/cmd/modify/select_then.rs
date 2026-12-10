@@ -60,7 +60,7 @@ pub(super) struct SelectThen {
     ask_circle: bool,
     /// SCALE: the selection's extents, measured once when the selection is done, for the size
     /// Dynamic Input shows beside the factor.
-    extents: Option<cadcraft_geom::Bounds2>,
+    extents: Option<gencad_geom::Bounds2>,
     /// SCALE reLative, for this run only: a point's factor is measured against the selection
     /// ([`Self::point_unit`]) instead of being its distance from the base point.
     relative: bool,
@@ -268,10 +268,10 @@ impl SelectThen {
                 // ARRAY's own limit, whatever MAXARRAY says, so a large selection can't run out of
                 // memory.
                 let copies = u64::from(n - 1).saturating_mul(u64::try_from(self.objs.len()).unwrap_or(u64::MAX));
-                if copies > cadcraft_doc::MAX_ARRAY_ITEMS {
+                if copies > gencad_doc::MAX_ARRAY_ITEMS {
                     return Err(EngineError::Other(format!(
                         "The array would create {copies} objects; the limit is {}. Use fewer items or select fewer objects.",
-                        cadcraft_doc::MAX_ARRAY_ITEMS
+                        gencad_doc::MAX_ARRAY_ITEMS
                     )));
                 }
                 self.copy_array = CopyArray::Items { n, fit: false };
@@ -588,12 +588,12 @@ const UNIT_RADIUS_ROUNDING_EPSILONS: f64 = 64.0;
 
 /// The extents of the objects `hs` that are still in the drawing, when not empty (a selection of
 /// nothing but construction lines has none). One block-bounds cache serves the whole selection.
-fn selection_extents(d: &cadcraft_doc::Drawing, hs: &[Handle]) -> Option<cadcraft_geom::Bounds2> {
-    let mut cache = cadcraft_doc::BlockBoundsCache::default();
+fn selection_extents(d: &gencad_doc::Drawing, hs: &[Handle]) -> Option<gencad_geom::Bounds2> {
+    let mut cache = gencad_doc::BlockBoundsCache::default();
     let b = hs
         .iter()
         .filter_map(|h| d.entity(*h))
-        .fold(cadcraft_geom::Bounds2::EMPTY, |b, e| b.union(&cadcraft_doc::entity_bounds_cached(d, e, 0, &mut cache)));
+        .fold(gencad_geom::Bounds2::EMPTY, |b, e| b.union(&gencad_doc::entity_bounds_cached(d, e, 0, &mut cache)));
     (!b.is_empty()).then_some(b)
 }
 
@@ -788,7 +788,7 @@ impl Interactive for SelectThen {
                 Ok(Step::Done)
             }
             (Op::Mirror, 1, Input::Point(p)) => {
-                if p.near(self.pts[0], cadcraft_geom::EPS) {
+                if p.near(self.pts[0], gencad_geom::EPS) {
                     return Err(EngineError::Other("Mirror line points must differ.".into()));
                 }
                 self.pts.push(p);

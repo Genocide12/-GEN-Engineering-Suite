@@ -3,8 +3,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, menus};
+use gencad_engine::Session;
+use gencad_ui_egui::{CadApp, Services, menus};
 use serde_json::json;
 
 /// An app whose file pickers count their calls and cancel.

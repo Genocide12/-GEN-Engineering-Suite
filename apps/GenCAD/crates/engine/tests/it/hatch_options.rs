@@ -1,9 +1,9 @@
 //! HATCH and HATCHEDIT options (#451): HPGAPTOL gap tolerance, pattern origin, separate
 //! hatches, island style, linking and unlinking boundaries, recreated boundaries, -HATCHEDIT.
 
-use cadcraft_engine::doc::{EntityKind, Handle, Hatch};
-use cadcraft_engine::geom::Vec2;
-use cadcraft_engine::{Input, Session};
+use gencad_engine::doc::{EntityKind, Handle, Hatch};
+use gencad_engine::geom::Vec2;
+use gencad_engine::{Input, Session};
 use serde_json::{Value, json};
 
 fn hatch(s: &Session, h: &str) -> Hatch {

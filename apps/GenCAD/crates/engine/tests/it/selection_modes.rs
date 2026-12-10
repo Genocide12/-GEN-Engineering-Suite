@@ -1,7 +1,7 @@
 //! Selection modes typed at "Select objects": Window, Crossing, Fence, WPolygon, CPolygon.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::EntityKind;
+use gencad_engine::Session;
+use gencad_engine::doc::EntityKind;
 
 /// Three lines on the X axis: A 0–10, B 12–20, C 30–40.
 fn drawing() -> Session {

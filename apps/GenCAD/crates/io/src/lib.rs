@@ -1,8 +1,8 @@
-//! CADCraft file formats: DXF/DWG read, SVG/SVGZ import, PDF page conversion and SVG/PNG/PDF plotting.
+//! GenCAD file formats: DXF/DWG read, SVG/SVGZ import, PDF page conversion and SVG/PNG/PDF plotting.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-/// What a DXF file holds that CADCraft doesn't model, kept and written back (#528).
+/// What a DXF file holds that GenCAD doesn't model, kept and written back (#528).
 mod dxf_raw;
 
 /// Annotative text, MText and dimensions: AutoCAD's annotation scale contexts.
@@ -30,11 +30,11 @@ mod svg_read;
 /// Multilines and their styles (MLINE, MLINESTYLE).
 mod dxf_mline;
 
-use cadcraft_doc::{Drawing, Space};
-use cadcraft_geom::Bounds2;
+use gencad_doc::{Drawing, Space};
+use gencad_geom::Bounds2;
 use std::path::{Path, PathBuf};
 
-pub use cadcraft_doc::Format;
+pub use gencad_doc::Format;
 pub use craft_dxf::Version;
 pub use dxf_raw::{ObjectRecord, object_records};
 pub use dxf_read::entity_from_groups;
@@ -51,9 +51,9 @@ pub struct SaveOptions {
 }
 
 /// The version a drawing is saved in when none is asked for: the version of the file it was
-/// read from (`$ACADVER`, the nearest one CADCraft writes), and 2018 for a new drawing.
+/// read from (`$ACADVER`, the nearest one GenCAD writes), and 2018 for a new drawing.
 pub fn save_version(d: &Drawing) -> Version {
-    d.header.get("ACADVER").and_then(cadcraft_doc::HVal::as_str).and_then(Version::for_acadver).unwrap_or_default()
+    d.header.get("ACADVER").and_then(gencad_doc::HVal::as_str).and_then(Version::for_acadver).unwrap_or_default()
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -66,17 +66,17 @@ pub enum IoError {
 
 pub type Result<T> = std::result::Result<T, IoError>;
 
-/// Restore CADCraft's public diagnostics after the shared byte bridge supplies generic wording.
-fn cadcraft_dwg_message(message: &str) -> String {
+/// Restore GenCAD's public diagnostics after the shared byte bridge supplies generic wording.
+fn gencad_dwg_message(message: &str) -> String {
     message
-        .replace("accepted by this bridge", "CADCraft opens")
-        .replace("types this bridge can't preserve", "types CADCraft doesn't keep")
-        .replace("this bridge writes", "CADCraft writes")
-        .replace("accepted for DWG conversion", "CADCraft converts to DWG")
+        .replace("accepted by this bridge", "GenCAD opens")
+        .replace("types this bridge can't preserve", "types GenCAD doesn't keep")
+        .replace("this bridge writes", "GenCAD writes")
+        .replace("accepted for DWG conversion", "GenCAD converts to DWG")
 }
 
 fn dwg_error(message: String) -> IoError {
-    IoError::Format(cadcraft_dwg_message(&message))
+    IoError::Format(gencad_dwg_message(&message))
 }
 
 /// How a program runs the DWG reader and writer in a child process (`craft_dwg::worker`).
@@ -102,7 +102,7 @@ pub(crate) fn read_source(bytes: &[u8], name: &Path) -> Result<(Drawing, Option<
     if craft_dwg::is_dwg(bytes) {
         let (dxf, notes) = craft_dwg::decode(bytes, craft_dwg::Limits::DEFAULT).map_err(dwg_error)?;
         let mut d = dxf_read::read_with_origin(&dxf, true).map_err(|e| IoError::Format(format!("{e} (in the DXF converted from this DWG)")))?;
-        d.read_notes = notes.into_iter().map(|note| cadcraft_dwg_message(&note)).collect();
+        d.read_notes = notes.into_iter().map(|note| gencad_dwg_message(&note)).collect();
         return Ok((d, Some(dxf)));
     }
     let d = match (Format::from_path(name), ext(name).as_str()) {
@@ -159,7 +159,7 @@ pub fn write_noted(d: &Drawing, name: impl AsRef<Path>, opts: &SaveOptions) -> R
 }
 
 /// The DWG bridge reads our R2000 DXF and writes the DWG at `version`, in the DWG worker when
-/// there is one. The objects CADCraft keeps without modelling them are still in the groups of the
+/// there is one. The objects GenCAD keeps without modelling them are still in the groups of the
 /// file they came from (`Foreign::version`, not `$ACADVER`, which SAVEAS changes), and the bridge
 /// reads them as that version.
 fn write_dwg(d: &Drawing, version: Version) -> Result<(Vec<u8>, craft_dwg::Unwritten)> {
@@ -211,14 +211,14 @@ pub fn write_framed_noted(d: &Drawing, name: impl AsRef<Path>, window: Option<Bo
 }
 
 /// The note for `n` dashed runs an output drew continuous because of a dash limit
-/// ([`cadcraft_render::DisplayList::undashed`]), or `None` when there are none.
+/// ([`gencad_render::DisplayList::undashed`]), or `None` when there are none.
 pub fn undashed_note(n: usize) -> Option<String> {
     let runs = if n == 1 { "run" } else { "runs" };
     (n > 0).then(|| {
         format!(
             "{n} dashed {runs} (each a line, a curve or a polyline segment) drawn continuous: past the dash limit of {} pattern elements per run or {} per drawing",
-            cadcraft_render::MAX_RUN_DASH_ELEMENTS,
-            cadcraft_render::MAX_DASH_ELEMENTS
+            gencad_render::MAX_RUN_DASH_ELEMENTS,
+            gencad_render::MAX_DASH_ELEMENTS
         )
     })
 }
@@ -264,20 +264,20 @@ pub fn png_framed(d: &Drawing, space: &Space, width: u32, height: u32, window: O
 }
 
 /// [`png_framed`], also returning the dashed runs it drew continuous because of a dash limit
-/// ([`cadcraft_render::DisplayList::undashed`]).
+/// ([`gencad_render::DisplayList::undashed`]).
 pub fn png_framed_noted(d: &Drawing, space: &Space, width: u32, height: u32, window: Option<Bounds2>) -> Result<(Vec<u8>, usize)> {
-    let list = cadcraft_render::build(d, space, &cadcraft_render::Options { transparency: true, ..cadcraft_render::Options::default() });
+    let list = gencad_render::build(d, space, &gencad_render::Options { transparency: true, ..gencad_render::Options::default() });
     let view = png_view(&list.bounds, width, height, window);
-    let png = cadcraft_render::raster::render_png(&list, &view, &cadcraft_render::raster::RasterOptions::default())
+    let png = gencad_render::raster::render_png(&list, &view, &gencad_render::raster::RasterOptions::default())
         .ok_or_else(|| IoError::Format("render failed".into()))?;
     Ok((png, list.undashed))
 }
 
 /// The raster view a PNG export uses.
-pub fn png_view(extents: &Bounds2, width: u32, height: u32, window: Option<Bounds2>) -> cadcraft_render::raster::View {
+pub fn png_view(extents: &Bounds2, width: u32, height: u32, window: Option<Bounds2>) -> gencad_render::raster::View {
     match window {
-        Some(w) => cadcraft_render::raster::View::fit(&w, width, height, 0.0),
-        None => cadcraft_render::raster::View::fit(extents, width, height, 0.05),
+        Some(w) => gencad_render::raster::View::fit(&w, width, height, 0.0),
+        None => gencad_render::raster::View::fit(extents, width, height, 0.05),
     }
 }
 

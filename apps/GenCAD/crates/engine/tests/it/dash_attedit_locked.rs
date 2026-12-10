@@ -2,9 +2,9 @@
 //! and, while a reference is edited in place (REFEDIT), those outside the working set: the global
 //! replacement (parameters and command line) and the one-at-a-time edits.
 
-use cadcraft_doc::{EntityKind, Handle};
-use cadcraft_engine::{Input, Session};
-use cadcraft_geom::Vec2;
+use gencad_doc::{EntityKind, Handle};
+use gencad_engine::{Input, Session};
+use gencad_geom::Vec2;
 use serde_json::json;
 
 /// Block B (a line and attributes T and U); reference `locked` at 0,0 on the locked layer L and

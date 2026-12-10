@@ -4,8 +4,8 @@
 
 use std::time::{Duration, Instant};
 
-use cadcraft_engine::Session;
-use cadcraft_ui_egui::{CadApp, Services, cmdline};
+use gencad_engine::Session;
+use gencad_ui_egui::{CadApp, Services, cmdline};
 use serde_json::json;
 
 use crate::temp_dir;
@@ -15,8 +15,8 @@ use temp_dir::TempDir;
 /// A reader that accepts any file (the same one other tests in this binary install, so whichever
 /// is installed first, opening works the same).
 fn install_reader() {
-    cadcraft_engine::cmd::file::set_io(cadcraft_engine::cmd::file::IoHooks {
-        read: |_, _| Ok(cadcraft_engine::doc::Drawing::new_metric()),
+    gencad_engine::cmd::file::set_io(gencad_engine::cmd::file::IoHooks {
+        read: |_, _| Ok(gencad_engine::doc::Drawing::new_metric()),
         write: |_, _| Ok(b"0\nSECTION\n0\nENDSEC\n0\nEOF\n".to_vec()),
         plot: None,
     });

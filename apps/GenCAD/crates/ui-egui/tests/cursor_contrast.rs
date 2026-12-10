@@ -1,9 +1,9 @@
 //! The thin crosshair and pickbox follow the background under the pointer, including in MSPACE.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Common, EntityKind, Space, Viewport};
-use cadcraft_engine::geom::{Vec2, Vec3};
-use cadcraft_ui_egui::{CadApp, Services, theme};
+use gencad_engine::Session;
+use gencad_engine::doc::{Common, EntityKind, Space, Viewport};
+use gencad_engine::geom::{Vec2, Vec3};
+use gencad_ui_egui::{CadApp, Services, theme};
 use egui::{Color32, Context, Pos2, Rect, Shape, Stroke, pos2, vec2};
 use serde_json::json;
 
@@ -20,7 +20,7 @@ impl Canvas {
     /// A context with the UI runtime installed, as the app's window has.
     fn context() -> Context {
         let ctx = Context::default();
-        cadcraft_ui_egui::framework::install_headless(&ctx);
+        gencad_ui_egui::framework::install_headless(&ctx);
         ctx
     }
 

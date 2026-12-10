@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_doc::{Block, Common, Drawing, EntityKind, Insert, Space, XrefStatus};
-use cadcraft_geom::{Bounds2, Vec3};
-use cadcraft_render::{Options, build};
+use gencad_doc::{Block, Common, Drawing, EntityKind, Insert, Space, XrefStatus};
+use gencad_geom::{Bounds2, Vec3};
+use gencad_render::{Options, build};
 
 /// A drawing with an xref block "SITE" of `path` in `status`, referenced at (100, 50) at scale 2;
 /// the box of what the reference draws.

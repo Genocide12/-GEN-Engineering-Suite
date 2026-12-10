@@ -1,8 +1,8 @@
 //! JSON execute pick roles and diagnostic-only refusals (#2750).
 
-use cadcraft_doc::{Common, EntityKind, Handle, Line, Space};
-use cadcraft_engine::{Session, find_command};
-use cadcraft_geom::Vec3;
+use gencad_doc::{Common, EntityKind, Handle, Line, Space};
+use gencad_engine::{Session, find_command};
+use gencad_geom::Vec3;
 use serde_json::{Value, json};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;

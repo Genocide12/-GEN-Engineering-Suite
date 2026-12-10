@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{Block, Circle, DimStyle, Entity, EntityKind, Handle};
-use cadcraft_engine::geom::Vec3;
+use gencad_engine::Session;
+use gencad_engine::doc::{Block, Circle, DimStyle, Entity, EntityKind, Handle};
+use gencad_engine::geom::Vec3;
 use serde_json::json;
 
 #[test]
@@ -28,7 +28,7 @@ fn purge_keeps_arrowhead_blocks_dimension_styles_name() {
 /// the ones a dimension's overrides name (#3721).
 #[test]
 fn purge_keeps_the_arrowhead_block_a_leaders_override_names() {
-    use cadcraft_engine::doc::{Common, Leader, Space};
+    use gencad_engine::doc::{Common, Leader, Space};
     let mut s = Session::new();
     let d = s.doc_mut().unwrap();
     for (i, name) in ["MyArrow", "Unused"].into_iter().enumerate() {

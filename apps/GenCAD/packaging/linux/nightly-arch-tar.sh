@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the CADCraft Nightly-only handoff for the Arch packager.
+# Stage the GenCAD Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.cadcraft-nightly"
-mv "$stage/bin/cadcraft" "$stage/bin/.cadcraft-nightly/cadcraft"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/cadcraft"
-chmod 755 "$stage/bin/cadcraft"
+mkdir "$stage/bin/.gencad-nightly"
+mv "$stage/bin/gencad" "$stage/bin/.gencad-nightly/gencad"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/gencad"
+chmod 755 "$stage/bin/gencad"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

@@ -3,8 +3,8 @@
 //! What the block draws on a drawn layer is still picked, and with the layer thawed or on the text
 //! is picked as before.
 
-use cadcraft_engine::Session;
-use cadcraft_engine::doc::{EntityKind, Handle};
+use gencad_engine::Session;
+use gencad_engine::doc::{EntityKind, Handle};
 use serde_json::{Value, json};
 
 /// What the LISP `code` evaluates to, as LISP prints it.

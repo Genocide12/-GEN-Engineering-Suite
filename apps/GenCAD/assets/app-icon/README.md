@@ -1,14 +1,14 @@
 # App icons
 
-The stable icon is `cadcraft-1024.png` (the padded master). The packaging scripts derive the other
+The stable icon is `gencad-1024.png` (the padded master). The packaging scripts derive the other
 sizes from it:
 
 | File | Where it goes |
 |---|---|
-| `cadcraft.ico` | `cadcraft.exe` resources and the MSI shortcuts (Windows) |
-| `cadcraft.icns` | `CADCraft.app/Contents/Resources` (macOS) |
-| `cadcraft-256.png` | the window and About icon on Linux, and the AppImage/menu entry |
-| `hicolor/<size>/apps/ai.storyteller.cadcraft.png` | the freedesktop icon theme, so docks and menus find the app by its id |
+| `gencad.ico` | `gencad.exe` resources and the MSI shortcuts (Windows) |
+| `gencad.icns` | `GenCAD.app/Contents/Resources` (macOS) |
+| `gencad-256.png` | the window and About icon on Linux, and the AppImage/menu entry |
+| `hicolor/<size>/apps/ai.storyteller.gencad.png` | the freedesktop icon theme, so docks and menus find the app by its id |
 
 ## Nightly
 
@@ -18,10 +18,10 @@ background, derived from the stable 1024 master (never an upscale):
 
 | File | Where it goes |
 |---|---|
-| `cadcraft-nightly-1024.png` | the master the `.icns` is generated from |
-| `cadcraft-nightly.png` | the Linux nightly tar (`cadcraft-nightly.png` beside the executable) |
-| `cadcraft-nightly.ico` | `cadcraft.exe` of a nightly build (`build.rs`) |
-| `cadcraft-nightly.icns` | `CADCraft Nightly.app/Contents/Resources`, `CFBundleIconFile cadcraft-nightly` |
+| `gencad-nightly-1024.png` | the master the `.icns` is generated from |
+| `gencad-nightly.png` | the Linux nightly tar (`gencad-nightly.png` beside the executable) |
+| `gencad-nightly.ico` | `gencad.exe` of a nightly build (`build.rs`) |
+| `gencad-nightly.icns` | `GenCAD Nightly.app/Contents/Resources`, `CFBundleIconFile gencad-nightly` |
 
 `nightly-provenance.json` records the exact transform (which pixels changed, and from which
 colour), so the nightly icon can be regenerated or reviewed against the stable one. Regenerating

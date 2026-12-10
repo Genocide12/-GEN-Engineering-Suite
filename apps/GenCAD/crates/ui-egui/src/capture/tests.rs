@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::*;
-use cadcraft_engine::Session;
+use gencad_engine::Session;
 use egui::{Color32, ColorImage, ViewportId, ViewportInfo};
 use serde_json::json;
 use std::sync::mpsc::{Receiver, channel};
