@@ -1,0 +1,51 @@
+name: Import and build GenCAD
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import-gencad.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and apply initial classic layout
+        run: |
+          if [ ! -d apps/GenCAD ]; then python3 scripts/import_gencad.py; fi
+      - name: Commit imported sources
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/GenCAD source-import.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Import pinned GenCAD source and initial classic tool ordering"
+            git push origin HEAD:main
+          fi
+  windows:
+    needs: import
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install Rust
+        run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Build native CAD
+        working-directory: apps/GenCAD
+        run: cargo +1.95.0 build --locked --release -p cadcraft
+      - name: Package initial executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist
+          Copy-Item apps/GenCAD/target/release/cadcraft.exe dist/GenCAD.exe
+          Copy-Item apps/GenCAD/LICENSE-* dist/
+          Copy-Item apps/GenCAD/NOTICE dist/
+          Copy-Item apps/GenCAD/ATTRIBUTION.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenCAD-Windows-initial
+          path: dist/
