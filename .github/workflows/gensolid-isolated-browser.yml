@@ -1,0 +1,47 @@
+name: GenSolid isolated browser verification
+on:
+  push:
+    branches: [ci/gensolid-browser]
+permissions:
+  contents: read
+concurrency:
+  group: gensolid-isolated-browser
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/GenSolid
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust and Trunk
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown
+          mkdir -p "$RUNNER_TEMP/gensolid-bin"
+          curl -fsSL --retry 4 https://github.com/trunk-rs/trunk/releases/download/v0.21.14/trunk-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/gensolid-trunk.tar.gz"
+          echo "f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b  $RUNNER_TEMP/gensolid-trunk.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gensolid-trunk.tar.gz" -C "$RUNNER_TEMP/gensolid-bin" trunk
+          echo "$RUNNER_TEMP/gensolid-bin" >> "$GITHUB_PATH"
+      - name: Verify original icons and default feature graph
+        run: |
+          python crates/look/icons/design/gen/generate.py --check
+          cargo tree --locked -p gensolid-web --target wasm32-unknown-unknown -e features -i gensolid-ui-egui > "$RUNNER_TEMP/gensolid-features.txt"
+          if grep -F 'feature "usage-stats"' "$RUNNER_TEMP/gensolid-features.txt"; then exit 1; fi
+      - name: Check browser target with original release features
+        run: cargo check --locked -p gensolid-web --target wasm32-unknown-unknown
+      - name: Package debug browser app without publishing
+        working-directory: apps/GenSolid/apps/gensolid-web
+        run: |
+          unset NO_COLOR
+          trunk build --locked --public-url ./
+      - name: Verify startup, design loading and frame rendering
+        run: cargo run --locked -p xtask -- web-api-test --site dist/web --smoke
