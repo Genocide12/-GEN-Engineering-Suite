@@ -52,7 +52,7 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "GenCAD Nightly" } else { "GenCAD" })
         .set("FileDescription", if nightly { "GenCAD Nightly computer-aided design" } else { "GenCAD computer-aided design" })
-        .set("CompanyName", "Learning Machines LLC")
+        .set("CompanyName", "GEN Engineering Suite")
         .set("LegalCopyright", "Copyright (c) 2026 ArtCraft Team and the CADCraft contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "gencad.exe")
         .set("InternalName", "gencad");

@@ -11,12 +11,35 @@ use crate::theme::Tokens;
 pub mod annoscale;
 
 const TOOLBAR: &[&[(Icon, &str, &str, Option<&str>)]] = &[
-    &[(Icon::New, "new", "New Drawing", Some("Cmd+N")), (Icon::Open, "open", "Open", Some("Cmd+O")), (Icon::Save, "qsave", "Save", Some("Cmd+S")), (Icon::SaveAs, "saveas", "Save As", None), (Icon::Plot, "plot", "Print", None), (Icon::Preview, "preview", "Plot Preview", None), (Icon::Publish, "publish", "Batch Publish", None), (Icon::PageSetup, "pagesetup", "Page Setup Manager", None)],
+    &[
+        (Icon::New, "new", "New Drawing", Some("Cmd+N")),
+        (Icon::Open, "open", "Open", Some("Cmd+O")),
+        (Icon::Save, "qsave", "Save", Some("Cmd+S")),
+        (Icon::SaveAs, "saveas", "Save As", None),
+        (Icon::Plot, "plot", "Print", None),
+        (Icon::Preview, "preview", "Plot Preview", None),
+        (Icon::Publish, "publish", "Batch Publish", None),
+        (Icon::PageSetup, "pagesetup", "Page Setup Manager", None),
+    ],
     &[(Icon::Undo, "u", "Undo", Some("Cmd+Z")), (Icon::Redo, "redo", "Redo", Some("Cmd+Shift+Z"))],
-    &[(Icon::Pan, "pan", "Pan", None), (Icon::ZoomWindow, "zoom.window", "Zoom Window", None), (Icon::ZoomExtents, "zoom.extents", "Zoom Extents", None), (Icon::Orbit, "3dorbit", "Orbit", None)],
-    &[(Icon::Layers, "ui.dialog.layers", "Layer Properties Manager", None), (Icon::Properties, "ui.toggle.palettes", "Properties", None), (Icon::Blocks, "ui.dialog.blocks", "Blocks", None)],
+    &[
+        (Icon::Pan, "pan", "Pan", None),
+        (Icon::ZoomWindow, "zoom.window", "Zoom Window", None),
+        (Icon::ZoomExtents, "zoom.extents", "Zoom Extents", None),
+        (Icon::Orbit, "3dorbit", "Orbit", None),
+    ],
+    &[
+        (Icon::Layers, "ui.dialog.layers", "Layer Properties Manager", None),
+        (Icon::Properties, "ui.toggle.palettes", "Properties", None),
+        (Icon::Blocks, "ui.dialog.blocks", "Blocks", None),
+    ],
     &[(Icon::Measure, "dist", "Measure Distance", None), (Icon::List, "list", "List", None), (Icon::Area, "area", "Area", None)],
-    &[(Icon::Import, "import", "Import", None), (Icon::Export, "export", "Export", None), (Icon::Attach, "attach", "Attach", None), (Icon::Share, "share", "Share", None)],
+    &[
+        (Icon::Import, "import", "Import", None),
+        (Icon::Export, "export", "Export", None),
+        (Icon::Attach, "attach", "Attach", None),
+        (Icon::Share, "share", "Share", None),
+    ],
     &[(Icon::Help, "ui.dialog.about", "Help", None)],
 ];
 
@@ -42,7 +65,10 @@ pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
         (true, false) if fullscreen => 0.0,
         (true, false) => INTEGRATED_TITLE_BAR,
     };
-    let tb_h = if app.ui.show_toolbar { 34.0 } else { 0.0 };
+    let tb_h = if app.ui.show_toolbar && app.ui.workspace_mode == crate::classic::Mode::Modern { 34.0 } else { 0.0 };
+    if title_h + tb_h == 0.0 {
+        return;
+    }
     egui::Panel::top("cc_title_toolbar").exact_size(title_h + tb_h).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
         let r = ui.max_rect();
         if title_h > 0.0 {

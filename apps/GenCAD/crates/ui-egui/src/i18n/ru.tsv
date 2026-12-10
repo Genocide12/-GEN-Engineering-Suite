@@ -2283,3 +2283,27 @@ menu	Edit	Правка
 	Check for updates when GenCAD starts	Проверять обновления при запуске GenCAD
 	Turned off, GenCAD never offers an update on its own; Help ▸ Check for Updates… still looks.	Если выключено, GenCAD сам никогда не предлагает обновление; Справка ▸ Проверить обновления… по-прежнему проверяет.
 	With no command running, a quick click repeats the last command or runs what was typed.	Если команда не выполняется, короткий щелчок повторяет последнюю команду или запускает введенный текст.
+# Original translations for the independent GenCAD Classic workspace.
+	Classic 2014	Классический 2014
+	Modern Workspace	Современная среда
+	Reset Workspace	Сбросить рабочую среду
+	Classic Toolbars	Классические панели
+	Standard toolbar	Стандартная
+	Layers toolbar	Слои
+	Properties toolbar	Свойства
+	Styles toolbar	Стили
+	Draw Order toolbar	Порядок прорисовки
+	Draw toolbar	Рисование
+	Modify toolbar	Редактирование
+	Dimension toolbar	Размеры
+	Object Snap toolbar	Объектная привязка
+	Inquiry toolbar	Сведения
+	Blocks toolbar	Блоки
+	UCS toolbar	ПСК
+	Extended Commands	Дополнительные команды
+	Interactive Commands	Интерактивные команды
+	Other Commands	Прочие команды
+	Workspace Command Inventory	Список команд рабочей среды
+menu	Parametric	Параметризация
+	Independent GEN Suite build, based on CADCraft.	Независимая сборка GEN Suite на основе CADCraft.
+	Classic Menus	Классическое меню

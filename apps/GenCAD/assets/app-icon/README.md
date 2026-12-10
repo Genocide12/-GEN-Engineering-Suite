@@ -1,6 +1,6 @@
 # App icons
 
-The stable icon is `gencad-1024.png` (the padded master). The packaging scripts derive the other
+The independent GEN monogram is original and replaces the upstream application marks. The stable icon is `gencad-1024.png` (the padded master). The independent packaging script `python3 packaging/gen-icons.py` derives the other
 sizes from it:
 
 | File | Where it goes |
@@ -23,6 +23,5 @@ background, derived from the stable 1024 master (never an upscale):
 | `gencad-nightly.ico` | `gencad.exe` of a nightly build (`build.rs`) |
 | `gencad-nightly.icns` | `GenCAD Nightly.app/Contents/Resources`, `CFBundleIconFile gencad-nightly` |
 
-`nightly-provenance.json` records the exact transform (which pixels changed, and from which
-colour), so the nightly icon can be regenerated or reviewed against the stable one. Regenerating
+`nightly-provenance.json` records the independent colourways. Regenerating
 either set is a deliberate change: check the result at 16 px before replacing a file.

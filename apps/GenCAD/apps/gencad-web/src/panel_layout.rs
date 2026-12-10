@@ -1,6 +1,6 @@
 //! Browser panel layout storage, independent of drawings and native workspace files.
 
-use gencad_ui_egui::{UiState, docking};
+use gencad_ui_egui::{UiState, classic, docking};
 use serde_json::{Value, json};
 
 #[cfg(target_arch = "wasm32")]
@@ -10,9 +10,15 @@ const MAX_BYTES: usize = 64 * 1024;
 /// Serialize only validated panel placement and visibility, with a bounded record size.
 pub fn save(ui: &UiState) -> Result<String, String> {
     docking::validate(&ui.docking)?;
+    if let Some(alternate) = &ui.alternate_docking {
+        docking::validate(alternate)?;
+    }
     let saved = json!({
         "version": docking::LAYOUT_VERSION,
         "docking": ui.docking,
+        "workspaceMode": ui.workspace_mode,
+        "alternateDocking": ui.alternate_docking,
+        "classicToolbars": ui.classic_toolbars,
         "showToolsets": ui.show_toolsets,
         "showPalettes": ui.show_palettes,
     })
@@ -37,6 +43,15 @@ pub fn restore(ui: &mut UiState, saved: &str) -> Result<(), String> {
     docking::validate(&workspace)?;
     let tools = value.get("showToolsets").and_then(Value::as_bool).ok_or("invalid Tool Sets visibility")?;
     let palettes = value.get("showPalettes").and_then(Value::as_bool).ok_or("invalid palette visibility")?;
+    let mode: Option<classic::Mode> = serde_json::from_value(value["workspaceMode"].clone()).map_err(|error| error.to_string())?;
+    let alternate: Option<docking::Workspace> = serde_json::from_value(value["alternateDocking"].clone()).map_err(|error| error.to_string())?;
+    let toolbars: Option<classic::Toolbars> = serde_json::from_value(value["classicToolbars"].clone()).map_err(|error| error.to_string())?;
+    if let Some(alternate) = &alternate {
+        docking::validate(alternate)?;
+    }
+    ui.workspace_mode = mode.unwrap_or_default();
+    ui.alternate_docking = alternate;
+    ui.classic_toolbars = toolbars.unwrap_or_default();
     ui.docking = workspace;
     ui.show_toolsets = tools;
     ui.show_palettes = palettes;
@@ -54,12 +69,15 @@ mod tests {
         let mut source = CadApp::new(Session::default(), Services::default());
         source.run("ui.dock", json!({"operation":"float","panel":"toolSets","rect":[120,90,340,410]})).unwrap();
         source.run("ui.dock", json!({"operation":"close","panel":"properties"})).unwrap();
+        source.set_workspace_mode(classic::Mode::Classic2014);
         let saved = save(&source.ui).unwrap();
         let mut destination = CadApp::new(Session::default(), Services::default());
         destination.session.start("line").unwrap();
         let before = destination.session.doc().unwrap().clone();
         restore(&mut destination.ui, &saved).unwrap();
         assert_eq!(destination.ui.docking, source.ui.docking);
+        assert_eq!(destination.ui.workspace_mode, source.ui.workspace_mode);
+        assert_eq!(destination.ui.alternate_docking, source.ui.alternate_docking);
         assert_eq!(destination.ui.show_toolsets, source.ui.show_toolsets);
         assert_eq!(destination.ui.show_palettes, source.ui.show_palettes);
         assert_eq!(destination.session.running.as_ref().map(|command| command.id.as_str()), Some("line"));

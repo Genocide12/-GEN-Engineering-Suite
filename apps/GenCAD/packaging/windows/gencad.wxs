@@ -3,8 +3,8 @@
   <?ifndef HasCraftFontLicences ?>
   <?define HasCraftFontLicences=0 ?>
   <?endif?>
-  <Package Name="GenCAD" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="119D7D76-0167-4A9E-8F37-09DA0235F68E" Scope="perUserOrMachine" Compressed="yes" Language="1033">
-    <SummaryInformation Description="GenCAD computer-aided design" Manufacturer="Learning Machines LLC" />
+  <Package Name="GenCAD" Manufacturer="GEN Engineering Suite" Version="$(var.Version)" UpgradeCode="B4F556B7-33E7-4174-8E52-6B140078B3AA" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="GenCAD computer-aided design" Manufacturer="GEN Engineering Suite" />
     <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
@@ -13,12 +13,12 @@
 
     <Icon Id="GenCADIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="GenCADIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/cadcraft" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/cadcraft" />
-    <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Genocide12/-GEN-Engineering-Suite" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/Genocide12/-GEN-Engineering-Suite" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Genocide12/-GEN-Engineering-Suite/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
+      <Directory Id="CraftSuiteFolder" Name="GEN Suite">
         <Directory Id="INSTALLFOLDER" Name="GenCAD" />
       </Directory>
     </StandardDirectory>
@@ -45,8 +45,8 @@
       <?endif?>
       <ComponentGroupRef Id="GenCADFiles" />
     </Feature>
-  <Property Id="CRAFT_OPTION_1_M" Secure="yes"><RegistrySearch Id="CRAFT_OPTION_1_MSearch" Root="HKLM" Key="Software\Learning Machines LLC\GenCAD" Name="DesktopShortcut" Type="raw" />
-    </Property><SetProperty Id="PREVIOUSDESKTOPSHORTCUT" Action="CraftLoadOption1M" Value="[CRAFT_OPTION_1_M]" After="LaunchConditions" Sequence="both" Condition="ALLUSERS = 1" /><Property Id="CRAFT_OPTION_1_U" Secure="yes"><RegistrySearch Id="CRAFT_OPTION_1_USearch" Root="HKCU" Key="Software\Learning Machines LLC\GenCAD" Name="DesktopShortcut" Type="raw" />
+  <Property Id="CRAFT_OPTION_1_M" Secure="yes"><RegistrySearch Id="CRAFT_OPTION_1_MSearch" Root="HKLM" Key="Software\GEN Engineering Suite\GenCAD" Name="DesktopShortcut" Type="raw" />
+    </Property><SetProperty Id="PREVIOUSDESKTOPSHORTCUT" Action="CraftLoadOption1M" Value="[CRAFT_OPTION_1_M]" After="LaunchConditions" Sequence="both" Condition="ALLUSERS = 1" /><Property Id="CRAFT_OPTION_1_U" Secure="yes"><RegistrySearch Id="CRAFT_OPTION_1_USearch" Root="HKCU" Key="Software\GEN Engineering Suite\GenCAD" Name="DesktopShortcut" Type="raw" />
     </Property><SetProperty Id="PREVIOUSDESKTOPSHORTCUT" Action="CraftLoadOption1U" Value="[CRAFT_OPTION_1_U]" After="CraftLoadOption1M" Sequence="both" Condition="ALLUSERS &lt;&gt; 1" /><SetProperty Id="PREVIOUSDESKTOPSHORTCUT" Action="CraftLoadLegacyOption1" Value="[CRAFT_OPTION_1_U]" After="CraftLoadOption1U" Sequence="both" Condition="ALLUSERS = 1 AND NOT PREVIOUSDESKTOPSHORTCUT AND CRAFT_OPTION_1_U" /></Package>
 
   <Fragment>
@@ -56,7 +56,7 @@
     </ComponentGroup>
     <?endif?>
     <ComponentGroup Id="GenCADFiles" Directory="INSTALLFOLDER">
-      <Component Id="GenCADApp" Guid="2AC18056-48DE-4079-AB79-4FDEF4FBB075">
+      <Component Id="GenCADApp" Guid="6235A167-BB5D-4F29-8DE3-3DE1D3C27AC8">
         <File Id="GenCADExe" Source="$(var.BinDir)\gencad.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="GenCAD" Description="GenCAD computer-aided design" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="GenCADIcon.ico" IconIndex="0" />
         </File>
@@ -76,9 +76,9 @@
       <!-- Optional desktop shortcut, removed on uninstall. A non-advertised shortcut needs a registry
            key path, and one in a profile folder (DesktopFolder, even though ALLUSERS=1 makes it the
            Public desktop) must be under HKCU (ICE38, ICE43, ICE57). -->
-      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="76029CD7-EBDB-420F-AC34-FF0E82A99E32" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="C061759A-8216-4CB8-9ED2-1C9AE0CC7683" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
         <Shortcut Id="DesktopShortcut" Name="GenCAD" Description="GenCAD computer-aided design" Target="[INSTALLFOLDER]gencad.exe" WorkingDirectory="INSTALLFOLDER" Icon="GenCADIcon.ico" IconIndex="0" />
-        <RegistryValue Root="HKMU" Key="Software\Learning Machines LLC\GenCAD" Name="DesktopShortcut" Value="1" Type="string" KeyPath="yes" />
+        <RegistryValue Root="HKMU" Key="Software\GEN Engineering Suite\GenCAD" Name="DesktopShortcut" Value="1" Type="string" KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>
