@@ -370,7 +370,7 @@ pub fn merge_into(p: &mut Photo, sc: &SidecarData, now: &str) -> bool {
         }
     }
     if let Some(marked) = sc.copyright_marked {
-        m.copyright_status = lightcraft_catalog::CopyrightStatus::from_marked(Some(marked));
+        m.copyright_status = genlight_catalog::CopyrightStatus::from_marked(Some(marked));
     }
     if let Some(k) = &sc.keywords {
         m.keywords = k.clone();
