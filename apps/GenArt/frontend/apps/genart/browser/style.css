@@ -21,3 +21,5 @@ main .min-w-0 { min-width: 0; }
 main .overflow-hidden { overflow: hidden; }
 main .items-center { align-items: center; }
 main .justify-center { justify-content: center; }
+.layers { margin-top: .35rem; }
+select { min-height: 34px; max-width: 13rem; }

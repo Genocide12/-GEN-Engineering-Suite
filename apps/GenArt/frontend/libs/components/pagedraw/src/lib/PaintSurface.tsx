@@ -53,7 +53,7 @@ export type MiraiProps = {
   showMaskLayer: boolean;
   /** Forwarded to SplitPane so the backdrop fills the parent (no 56px top-bar reserve). */
   fillParentHeight?: boolean;
-  /** Opt-in one-finger brush/eraser for the standalone browser editor. */
+  /** Opt-in one-finger brush, eraser and shape drawing for the standalone browser editor. */
   touchPainting?: boolean;
 };
 
@@ -841,7 +841,7 @@ export const PaintSurface = ({
 
   const handleTouchStart = (e: Konva.KonvaEventObject<TouchEvent>) => {
     const touches = e.evt.touches;
-    if (touchPainting && touches.length === 1 && (activeTool === "draw" || activeTool === "eraser")) {
+    if (touchPainting && touches.length === 1 && (activeTool === "draw" || activeTool === "eraser" || activeTool === "shape")) {
       e.evt.preventDefault();
       handleStageMouseDown(e);
     }
@@ -854,7 +854,7 @@ export const PaintSurface = ({
 
   const handleTouchMove = (e: Konva.KonvaEventObject<TouchEvent>) => {
     const touches = e.evt.touches;
-    if (touchPainting && touches.length === 1 && isDrawing) {
+    if (touchPainting && touches.length === 1 && (isDrawing || isDrawingShape)) {
       e.evt.preventDefault();
       handleStageMouseMove(e);
     }

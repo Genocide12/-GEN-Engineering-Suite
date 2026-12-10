@@ -43,28 +43,28 @@ try {
     await page.waitForFunction(() => !Array.from(document.querySelectorAll("button"))
       .find(button => button.textContent === "Скачать PNG").disabled);
     await page.getByRole("button", { name: "Вписать" }).click();
-    const draw = async (send, action) => {
+    const cdp = mobile ? await page.context().newCDPSession(page) : null;
+    async function drag(from, to) {
       const area = await page.locator("main").boundingBox();
-      const x = Math.round(area.x + area.width / 2);
-      const y = Math.round(area.y + area.height / 2);
-      for (let offset = -35; offset <= 35; offset += 7) {
-        await send(offset === -35 ? action[0] : action[1], x + offset, y);
+      const cx = Math.round(area.x + area.width / 2);
+      const cy = Math.round(area.y + area.height / 2);
+      for (let i = 0; i <= 10; i++) {
+        const x = Math.round(cx + from[0] + (to[0] - from[0]) * i / 10);
+        const y = Math.round(cy + from[1] + (to[1] - from[1]) * i / 10);
+        if (cdp) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: i === 0 ? "touchStart" : "touchMove", touchPoints: [{ x, y }],
+          });
+        } else {
+          await page.mouse.move(x, y);
+          if (i === 0) await page.mouse.down();
+        }
         await page.waitForTimeout(24);
       }
-      await send(action[2], x + 35, y);
-    };
-    if (mobile) {
-      const cdp = await page.context().newCDPSession(page);
-      await draw((type, x, y) => cdp.send("Input.dispatchTouchEvent", {
-        type, touchPoints: type === "touchEnd" ? [] : [{ x, y }],
-      }), ["touchStart", "touchMove", "touchEnd"]);
-    } else {
-      await draw(async (type, x, y) => {
-        if (type !== "up") await page.mouse.move(x, y);
-        if (type === "down") await page.mouse.down();
-        if (type === "up") await page.mouse.up();
-      }, ["down", "move", "up"]);
+      if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      else await page.mouse.up();
     }
+    await drag([-35, 0], [35, 0]);
 
     async function downloadPixels() {
       const download = page.waitForEvent("download");
@@ -105,18 +105,7 @@ try {
     await page.getByRole("button", { name: "Вписать" }).click();
     assert.deepEqual((await downloadPixels()).stroke, edited.stroke);
     await page.getByRole("button", { name: "Ластик" }).click();
-    if (mobile) {
-      const cdp = await page.context().newCDPSession(page);
-      await draw((type, x, y) => cdp.send("Input.dispatchTouchEvent", {
-        type, touchPoints: type === "touchEnd" ? [] : [{ x, y }],
-      }), ["touchStart", "touchMove", "touchEnd"]);
-    } else {
-      await draw(async (type, x, y) => {
-        if (type !== "up") await page.mouse.move(x, y);
-        if (type === "down") await page.mouse.down();
-        if (type === "up") await page.mouse.up();
-      }, ["down", "move", "up"]);
-    }
+    await drag([-35, 0], [35, 0]);
     assert.deepEqual((await downloadPixels()).stroke, edited.background);
     await page.locator('input[type="file"]').last().setInputFiles({
       name: "invalid.genart.json", mimeType: "application/json",
@@ -124,8 +113,53 @@ try {
     });
     await page.getByRole("status").filter({ hasText: "Не удалось открыть" }).waitFor();
     assert.deepEqual((await downloadPixels()).stroke, edited.background);
+    // A v1 document remains readable after v2 adds actual editable shape nodes.
+    const v2StrokeProject = JSON.parse((await readFile(projectPath, "utf8")));
+    await page.locator('input[type="file"]').last().setInputFiles({
+      name: "v1.genart.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        format: "genart-local-v1", image: v2StrokeProject.image, strokes: v2StrokeProject.elements,
+      })),
+    });
+    await page.getByRole("status").filter({ hasText: "Проект открыт" }).waitFor();
+    assert.deepEqual((await downloadPixels()).stroke, edited.stroke);
+    await page.getByRole("button", { name: "Отменить" }).click();
+
+    await page.getByRole("button", { name: "Прямоугольник" }).click();
+    await page.locator('input[type="color"]').fill("#bd212f");
+    await page.getByRole("button", { name: "Вписать" }).click();
+    await drag([-45, -38], [8, 24]);
+    const red = [189, 33, 47, 255];
+    assert.deepEqual((await downloadPixels()).stroke, red);
+
+    await page.getByRole("button", { name: "Эллипс" }).click();
+    await page.locator('input[type="color"]').fill("#203fca");
+    await page.getByRole("button", { name: "Вписать" }).click();
+    await drag([-14, -58], [60, 35]);
+    const blue = [32, 63, 202, 255];
+    assert.deepEqual((await downloadPixels()).stroke, blue);
+    await page.getByRole("button", { name: "Вниз слоя" }).click();
+    assert.deepEqual((await downloadPixels()).stroke, red);
+    await page.getByRole("button", { name: "Отменить" }).click();
+    assert.deepEqual((await downloadPixels()).stroke, blue);
+
+    const layersDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Скачать проект" }).click();
+    const layersPath = await (await layersDownload).path();
+    await page.locator('input[type="file"]').last().setInputFiles({
+      name: "layers.genart.json", mimeType: "application/json", buffer: await readFile(layersPath),
+    });
+    await page.getByRole("status").filter({ hasText: "Проект открыт" }).waitFor();
+    await page.getByRole("button", { name: "Вписать" }).click();
+    assert.deepEqual((await downloadPixels()).stroke, blue);
+    await page.getByRole("combobox", { name: "Слой" }).selectOption({ label: "1 · Эллипс" });
+    await page.getByRole("button", { name: "Сдвинуть вправо" }).click();
+    await page.getByRole("button", { name: "Сдвинуть вправо" }).click();
+    assert.deepEqual((await downloadPixels()).stroke, red);
+    await page.getByRole("button", { name: "Удалить слой" }).click();
+    assert.equal(await page.getByRole("combobox", { name: "Слой" }).getByRole("option").count(), 2);
     assert.deepEqual(unexpected, []);
-    console.log(`${mobile ? "touch 390px" : "desktop mouse"}: imported, edited, exported PNG, reopened editable project, erased stroke, rejected remote source`);
+    console.log(`${mobile ? "touch 390px" : "desktop mouse"}: imported, edited, exported PNG, reopened editable project, erased stroke, rejected remote source, verified v1 compatibility and editable shape movement/layer order`);
     await page.close();
   }
 } finally {
