@@ -169,7 +169,69 @@ const GROUPS: &[(Group, &str, &[Tool])] = &[
     (Group::Ucs, "UCS toolbar", UCS),
 ];
 
+fn current_layer(app: &mut CadApp, ui: &mut Ui) {
+    let Ok(drawing) = app.session.doc() else { return };
+    let shown = drawing.header.str("CLAYER", "0");
+    let mut next = None;
+    ui.menu_button(format!("{}: {shown}", crate::i18n::t("Layer")), |ui| {
+        egui::ScrollArea::vertical().max_height(280.0).show(ui, |ui| {
+            for layer in &drawing.layers {
+                if ui.selectable_label(layer.name == shown, layer.name.as_str()).clicked() {
+                    next = Some(layer.name.clone());
+                    ui.close();
+                }
+            }
+        });
+    });
+    if let Some(name) = next {
+        let _ = app.run("layer.current", json!({"name":name}));
+    }
+}
+
+fn current_property(app: &mut CadApp, ui: &mut Ui, id: &str) {
+    let Ok(drawing) = app.session.doc() else { return };
+    let header = &drawing.header;
+    let mut change = None;
+    if id == "color" {
+        let current = gencad_color::Color::from_aci(header.i64("CECOLOR", 256) as i16).name();
+        ui.menu_button(format!("{}: {}", crate::i18n::t("Color"), crate::i18n::t(&current)), |ui| {
+            for (name, value) in
+                [("ByLayer", 256), ("ByBlock", 0), ("Red", 1), ("Yellow", 2), ("Green", 3), ("Cyan", 4), ("Blue", 5), ("Magenta", 6), ("White", 7)]
+            {
+                if ui.button(crate::i18n::t(name)).clicked() {
+                    change = Some(json!({"color":value}));
+                    ui.close();
+                }
+            }
+        });
+    } else {
+        let current = gencad_doc::Lineweight::from_dxf(header.i64("CELWEIGHT", -1) as i16).name();
+        ui.menu_button(format!("{}: {}", crate::i18n::t("Lineweight"), crate::i18n::t(&current)), |ui| {
+            egui::ScrollArea::vertical().max_height(280.0).show(ui, |ui| {
+                for (name, value) in ["ByLayer", "ByBlock", "Default"].into_iter().map(|name| (crate::i18n::t(name).to_owned(), json!(name))).chain(
+                    gencad_doc::Lineweight::STANDARD.into_iter().map(|value| {
+                        let mm = f64::from(value) / 100.0;
+                        (format!("{mm:.2} mm"), json!(mm))
+                    }),
+                ) {
+                    if ui.button(name).clicked() {
+                        change = Some(json!({"lineweight":value}));
+                        ui.close();
+                    }
+                }
+            });
+        });
+    }
+    if let Some(params) = change {
+        let _ = app.run(id, params);
+    }
+}
+
 fn button(app: &mut CadApp, ui: &mut Ui, (icon, id): Tool, size: f32) {
+    if matches!(id, "color" | "lweight") {
+        current_property(app, ui, id);
+        return;
+    }
     // All ids are tested against the actual registry. Preserve the same availability decisions
     // and interactive dispatcher as the menus, including dialogs and selection-aware commands.
     let entry = if let Some(spec) = gencad_engine::cmd::find_command(id) {
@@ -210,6 +272,9 @@ pub(crate) fn top(app: &mut CadApp, ui: &mut Ui) {
                             }
                             ui.separator();
                             ui.label(crate::i18n::t(label));
+                            if group == Group::Layers {
+                                current_layer(app, ui);
+                            }
                             for &tool in tools {
                                 button(app, ui, tool, 26.0);
                             }
