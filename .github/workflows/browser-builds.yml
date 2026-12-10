@@ -1,0 +1,52 @@
+name: GEN browser builds
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/browser-builds.yml'
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        app: [GenCAD, GenPhoto, GenVector, GenFilm, GenLight, GenPDF, GenEffect, GenDesign, GenFig, GenWord, GenSound, GenDeck, GenGrid, GenTexture, GenAnything, GenSolid]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile real browser target
+        env:
+          GEN_APP: ${{ matrix.app }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          appdir="$GITHUB_WORKSPACE/apps/$GEN_APP"
+          webdir="$appdir/apps/${GEN_APP,,}-web"
+          test -f "$webdir/Trunk.toml"
+          cd "$appdir"
+          if [[ -f rust-toolchain.toml || -f rust-toolchain ]]; then
+            rustup show
+          else
+            version="$(sed -n 's/^rust-version = "\([^"]*\)".*/\1/p' Cargo.toml | head -1)"
+            rustup override set "${version:-stable}"
+          fi
+          rustup target add wasm32-unknown-unknown
+          cargo install trunk --locked
+          cd "$webdir"
+          trunk build --release --public-url ./ --dist "$RUNNER_TEMP/web/$GEN_APP"
+          test -s "$RUNNER_TEMP/web/$GEN_APP/index.html"
+          find "$RUNNER_TEMP/web/$GEN_APP" -name '*.wasm' -size +0c | grep -q .
+          mkdir -p "$RUNNER_TEMP/web/$GEN_APP/licenses"
+          for file in "$appdir"/LICENSE* "$appdir"/NOTICE "$appdir"/ATTRIBUTION*; do
+            if [[ -f "$file" ]]; then cp "$file" "$RUNNER_TEMP/web/$GEN_APP/licenses/"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: browser-${{ matrix.app }}
+          path: ${{ runner.temp }}/web/${{ matrix.app }}
+          if-no-files-found: error
