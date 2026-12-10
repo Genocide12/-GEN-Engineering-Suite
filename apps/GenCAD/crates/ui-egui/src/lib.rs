@@ -13,8 +13,9 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.gencad.png")),
-    accent: Some([0x3e, 0xa6, 0xe8]),
-    ..craft_update::suite::GENCAD
+    accent: Some([0x71, 0xed, 0xd4]),
+    developer: "GEN Engineering Suite",
+    ..craft_update::app::App::new("gencad", "GenCAD", "Computer-aided design and drafting", "Genocide12/-GEN-Engineering-Suite")
 };
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -28,6 +29,7 @@ pub mod bedit;
 pub mod canvas;
 pub mod capture;
 pub mod chrome;
+pub mod classic;
 pub mod clipboard;
 pub mod closing;
 pub mod cmdline;
@@ -109,6 +111,9 @@ pub const RECENT_FILES: usize = 9;
 #[serde(default, rename_all = "camelCase")]
 pub struct UiState {
     pub docking: docking::Workspace,
+    pub workspace_mode: classic::Mode,
+    pub alternate_docking: Option<docking::Workspace>,
+    pub classic_toolbars: classic::Toolbars,
 
     pub interface_language: i18n::Preference,
     pub show_toolsets: bool,
@@ -211,6 +216,9 @@ impl Default for UiState {
     fn default() -> Self {
         UiState {
             docking: docking::default_workspace(),
+            workspace_mode: classic::Mode::default(),
+            alternate_docking: None,
+            classic_toolbars: classic::Toolbars::default(),
 
             interface_language: i18n::Preference::default(),
             show_toolsets: true,
@@ -763,9 +771,7 @@ impl CadApp {
             // (`KR P ANSI31`) it goes to the engine, which runs the command with those inputs.
             let alone = text.split_whitespace().nth(1).is_none();
             let name = if alone {
-                gencad_engine::cmd::file::user_alias_command(first)
-                    .or_else(|| gencad_engine::cmd::file::user_alias_command(&name))
-                    .unwrap_or(name)
+                gencad_engine::cmd::file::user_alias_command(first).or_else(|| gencad_engine::cmd::file::user_alias_command(&name)).unwrap_or(name)
             } else {
                 name
             };
@@ -798,6 +804,17 @@ impl CadApp {
             self.ui.show_toolbar = show;
         }
         self.session.bars_shown = gencad_engine::cmd::interface::InterfaceBars { menubar: self.ui.in_window_menu, toolbar: self.ui.show_toolbar };
+    }
+
+    /// Switch native presentation without touching documents, options, or command bindings.
+    /// Each layout keeps its own resizable, movable, dockable palettes.
+    pub fn set_workspace_mode(&mut self, mode: classic::Mode) {
+        if self.ui.workspace_mode == mode {
+            return;
+        }
+        let next = self.ui.alternate_docking.take().filter(|workspace| docking::validate(workspace).is_ok()).unwrap_or_else(|| mode.dock());
+        docking::install_workspace(self, next);
+        self.ui.workspace_mode = mode;
     }
 
     /// The theme the interface shows now (the choice resolved against the OS appearance).
@@ -1025,11 +1042,7 @@ impl CadApp {
     /// Why a `len`-byte file called `name` is too large for [`Self::open_bytes`], if it is.
     pub fn open_size_error(name: &str, len: u64) -> Option<String> {
         (len > Self::MAX_OPEN_BYTES).then(|| {
-            format!(
-                "Open: {name} is {:.1} MB, larger than the {} MB GenCAD opens in the browser",
-                len as f64 / 1048576.0,
-                Self::MAX_OPEN_BYTES >> 20
-            )
+            format!("Open: {name} is {:.1} MB, larger than the {} MB GenCAD opens in the browser", len as f64 / 1048576.0, Self::MAX_OPEN_BYTES >> 20)
         })
     }
 
@@ -1305,7 +1318,7 @@ impl CadApp {
         // browser report changes as input); the saved choice itself never changes here.
         let shown = self.ui.theme.resolve(ctx.system_theme());
         theme::set_active(shown);
-        theme::set_canvas(self.options.canvas());
+        theme::set_canvas(self.ui.workspace_mode.canvas(self.options.canvas()));
         let follows_system = self.ui.theme == theme::ThemePref::System;
         if self.shown_theme != Some(shown) || self.shown_follows_system != follows_system {
             theme::apply(ctx, shown, follows_system);
@@ -1360,6 +1373,9 @@ impl CadApp {
         if self.ui.in_window_menu {
             menus::menu_bar(self, ui);
         }
+        if self.ui.show_toolbar && self.ui.workspace_mode == classic::Mode::Classic2014 {
+            classic::top(self, ui);
+        }
         if self.ui.show_status_bar {
             chrome::status_bar(self, ui);
         }
@@ -1367,8 +1383,14 @@ impl CadApp {
             chrome::file_tabs(self, ui);
         }
         let has_doc = !self.session.docs.is_empty() && !self.ui.start_tab;
-        if has_doc && !self.ui.show_toolsets {
-            palettes::toolsets_strip(self, ui);
+        if has_doc {
+            if self.ui.workspace_mode == classic::Mode::Classic2014 {
+                if self.ui.show_toolbar {
+                    classic::sides(self, ui);
+                }
+            } else if !self.ui.show_toolsets {
+                palettes::toolsets_strip(self, ui);
+            }
         }
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
             if has_doc {

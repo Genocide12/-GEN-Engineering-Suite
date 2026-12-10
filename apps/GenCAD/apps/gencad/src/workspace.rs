@@ -25,6 +25,9 @@ pub struct Workspace {
 
 fn snapshot(ui: &UiState) -> Result<Value, String> {
     gencad_ui_egui::docking::validate(&ui.docking)?;
+    if let Some(alternate) = &ui.alternate_docking {
+        gencad_ui_egui::docking::validate(alternate)?;
+    }
     if !matches!(ui.toolset_tab.as_str(), "Drafting" | "Modeling") {
         return Err("toolsetTab must be Drafting or Modeling".into());
     }
@@ -37,6 +40,9 @@ fn snapshot(ui: &UiState) -> Result<Value, String> {
     Ok(json!({
         "docking": ui.docking,
         "dockingVersion": gencad_ui_egui::docking::LAYOUT_VERSION,
+        "workspaceMode": ui.workspace_mode,
+        "alternateDocking": ui.alternate_docking,
+        "classicToolbars": ui.classic_toolbars,
         "showToolsets": ui.show_toolsets,
         "showPalettes": ui.show_palettes,
         "showToolbar": ui.show_toolbar,
@@ -76,9 +82,9 @@ fn read(path: &Path) -> Result<Option<UiState>, String> {
     // A layout from before the current shape (split frames, saved without `dockingVersion`)
     // gives way to the default, its hidden panels with it.
     let mut fields = workspace.clone();
-    let (docking, version) = match fields.as_object_mut() {
-        Some(fields) => (fields.remove("docking"), fields.remove("dockingVersion")),
-        None => (None, None),
+    let (docking, alternate, version) = match fields.as_object_mut() {
+        Some(fields) => (fields.remove("docking"), fields.remove("alternateDocking"), fields.remove("dockingVersion")),
+        None => (None, None, None),
     };
     let current = version.and_then(|version| version.as_u64()).is_some_and(|version| version >= u64::from(gencad_ui_egui::docking::LAYOUT_VERSION));
     let mut ui: UiState = serde_json::from_value(fields).map_err(|error| format!("{}: invalid workspace: {error}", path.display()))?;
@@ -87,7 +93,13 @@ fn read(path: &Path) -> Result<Option<UiState>, String> {
         && gencad_ui_egui::docking::validate(&docking).is_ok()
     {
         ui.docking = docking;
+    } else {
+        ui.docking = ui.workspace_mode.dock();
     }
+    ui.alternate_docking = alternate
+        .filter(|_| current)
+        .and_then(|layout| serde_json::from_value(layout).ok())
+        .filter(|layout| gencad_ui_egui::docking::validate(layout).is_ok());
     // Old or hand-edited files cannot reopen a dialog or replace the active drawing view.
     ui.dialog = None;
     ui.start_tab = false;
@@ -240,6 +252,24 @@ mod tests {
         first.save_if_changed(&transient_only, Instant::now()).unwrap();
         assert_eq!(fs::read(&path).unwrap(), bytes);
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn classic_mode_and_the_inactive_dock_survive_native_workspace_file_reload() {
+        use gencad_ui_egui::{CadApp, Services, classic::Mode, docking};
+        let root = temp_dir();
+        let mut app = CadApp::new(gencad_engine::Session::default(), Services::default());
+        let modern = app.ui.docking.clone();
+        app.set_workspace_mode(Mode::Classic2014);
+        let (mut store, _, _) = Workspace::load(Some(&root));
+        store.save_on_exit(&app.ui).unwrap();
+        let (_, restored, error) = Workspace::load(Some(&root));
+        assert!(error.is_none());
+        let restored = restored.unwrap();
+        assert_eq!(restored.workspace_mode, Mode::Classic2014);
+        assert_eq!(restored.docking, docking::classic_workspace());
+        assert_eq!(restored.alternate_docking, Some(modern));
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

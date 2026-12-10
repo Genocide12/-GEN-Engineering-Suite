@@ -10,7 +10,7 @@
   <summary>Draft, dimension and plot 2D drawings</summary>
   <summary xml:lang="ru">Черчение, простановка размеров и печать 2D-чертежей</summary>
   <developer id="ai.storyteller">
-    <name>Learning Machines LLC</name>
+    <name>GEN Engineering Suite</name>
   </developer>
   <description>
     <p>
@@ -28,7 +28,7 @@
   <launchable type="desktop-id">ai.storyteller.gencad.desktop</launchable>
   <icon type="stock">ai.storyteller.gencad</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://getartcraft.com/apps/cadcraft</url>
+  <url type="homepage">https://github.com/Genocide12/-GEN-Engineering-Suite</url>
   <url type="bugtracker">https://github.com/storytold/cadcraft/issues</url>
   <url type="help">https://github.com/storytold/cadcraft</url>
   <url type="contact">https://discord.gg/artcraft</url>

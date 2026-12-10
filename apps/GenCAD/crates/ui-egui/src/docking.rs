@@ -121,6 +121,16 @@ pub fn default_workspace() -> Workspace {
     ))
 }
 
+/// Classic starts with the drawing unobstructed. Keep the hidden palettes' home placements
+/// so opening Layers or Properties works just as it does in the modern workspace.
+pub fn classic_workspace() -> Workspace {
+    let mut workspace = default_workspace();
+    for panel in [Panel::ToolSets, Panel::Layers, Panel::Properties] {
+        let _ = set_visible(&mut workspace, panel, false);
+    }
+    workspace
+}
+
 /// The dock a panel belongs in: Tool Sets on the left, the palettes on the right.
 fn home_side(panel: Panel) -> (DockEdge, f32) {
     if panel == Panel::ToolSets { (DockEdge::Start, TOOL_SETS_WIDTH) } else { (DockEdge::End, PALETTES_WIDTH) }
@@ -441,10 +451,20 @@ fn publish_visibility(app: &mut crate::CadApp, workspace: &Workspace) {
     app.ui.show_palettes = workspace.layout().contains(&Panel::Layers) || workspace.layout().contains(&Panel::Properties);
 }
 
+pub(crate) fn install_workspace(app: &mut crate::CadApp, workspace: Workspace) {
+    let mut current = app.ui.docking.clone();
+    if sync(&mut current, app).is_ok() && validate(&current).is_ok() {
+        app.ui.alternate_docking = Some(current);
+    }
+    publish_visibility(app, &workspace);
+    app.ui.docking = workspace;
+    app.dock.raise = None;
+}
+
 pub fn command(app: &mut crate::CadApp, reset: bool, params: &Value) -> Result<Value, String> {
     let mut workspace = app.ui.docking.clone();
     if reset {
-        workspace.replace(default_workspace());
+        workspace.replace(app.ui.workspace_mode.dock());
     } else {
         sync(&mut workspace, app)?;
         apply_command(&mut workspace, params)?;
@@ -575,7 +595,7 @@ pub fn show(app: &mut crate::CadApp, ui: &mut egui::Ui) {
     let mut workspace = app.ui.docking.clone();
     if let Err(error) = validate(&workspace).and_then(|()| sync(&mut workspace, app)) {
         app.set_status(format!("Panel layout could not be restored: {error}"));
-        workspace = default_workspace();
+        workspace = app.ui.workspace_mode.dock();
         let _ = sync(&mut workspace, app);
     }
     app.ui.docking = workspace.clone();
