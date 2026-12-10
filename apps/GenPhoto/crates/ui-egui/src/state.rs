@@ -21,7 +21,7 @@ use craft::layers::ui::options::LayersSettings;
 use craft::ui::canvas::{SplitAt, ViewCommands, ViewRequest};
 use craft::ui::contract::Tracked;
 use craft::ui::patterns::presets::{DefaultOpen, PresetRow, PresetState, PresetView};
-use photocraft_doc::DocId;
+use genphoto_doc::DocId;
 
 use crate::panels::brush_panel::brushes::BrushKey;
 
@@ -115,7 +115,7 @@ impl Default for Panels {
 pub struct View {
     /// Screen (device) pixels per document pixel: the user-facing zoom (`100%` is `1.0`).
     /// Canvas geometry works in egui points and divides by `ctx.pixels_per_point`
-    /// (`PhotocraftApp::point_zoom`), so neither the display scale nor Interface › UI Scale
+    /// (`GenPhotoApp::point_zoom`), so neither the display scale nor Interface › UI Scale
     /// magnifies the image (#1943, #2121).
     pub zoom: f32,
     /// Document-space point shown at the canvas centre.
@@ -357,13 +357,13 @@ pub struct UiState {
     #[serde(default = "default_brush_tool")]
     pub brush_tool: Tool,
     #[serde(default)]
-    pub tool_brushes: Vec<(Tool, photocraft_engine::paint::BrushSettings)>,
+    pub tool_brushes: Vec<(Tool, genphoto_engine::paint::BrushSettings)>,
     /// Pen path under construction. Not saved: its `EditSubpath` has no serde.
     #[serde(skip)]
     pub pen: Option<crate::vector_ui::PenPath>,
     /// The document the pen path is drawn on; switching away commits it to that Work Path.
     #[serde(default)]
-    pub pen_doc: Option<photocraft_doc::DocId>,
+    pub pen_doc: Option<genphoto_doc::DocId>,
     /// The shape options' Stroke Options popover is open.
     #[serde(default)]
     pub shape_stroke_open: bool,
@@ -393,7 +393,7 @@ pub struct UiState {
     /// Selection tool (#6079): the canvas hides that path until a path is selected again or the
     /// Work Path changes.
     #[serde(default)]
-    pub hidden_work_path: Option<(u64, photocraft_doc::Path)>,
+    pub hidden_work_path: Option<(u64, genphoto_doc::Path)>,
     /// The Layers panel filter: what it filters by (kind, name, effect, mode, attribute, colour,
     /// smart object) and each type's value (#5048, #5898, #10880, #10881).
     #[serde(default)]
@@ -411,7 +411,7 @@ pub struct UiState {
     pub layer_comp_selected: Option<u32>,
     /// The document `layer_comp_selected` was made on: comp ids are numbered per document, so the selection means nothing on another one.
     #[serde(skip)]
-    pub layer_comp_selected_doc: Option<photocraft_doc::DocId>,
+    pub layer_comp_selected_doc: Option<genphoto_doc::DocId>,
     /// Preset panels (Gradients, Patterns, Styles, Shapes, Tool Presets, Clone Source).
     #[serde(default)]
     pub presets_ui: crate::preset_panels::PresetUi,
@@ -524,7 +524,7 @@ pub struct UiState {
     /// The shape Fill / Stroke swatches' recently used gradients, newest first (the Gradient
     /// tab's Recent row).
     #[serde(default)]
-    pub recent_gradients: Vec<photocraft_doc::Fill>,
+    pub recent_gradients: Vec<genphoto_doc::Fill>,
     pub next_id: u64,
     /// Last status message (errors from commands, hints).
     pub status: String,
@@ -566,7 +566,7 @@ fn brushes_list() -> Tracked<PresetState<BrushKey>> {
     // `toggled` holds the groups whose state differs from the panel's default, so close each group
     // through the library rather than by inserting keys.
     let rows: Vec<PresetRow<BrushKey>> =
-        photocraft_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect();
+        genphoto_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect();
     for at in 0..rows.len() {
         state.set_open(&rows, at, BRUSHES_DEFAULT_OPEN, false);
     }
@@ -580,7 +580,7 @@ fn brushes_saved<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Tracked<Prese
     state.toggled = std::mem::take(&mut state.toggled)
         .into_iter()
         .map(|key| match key {
-            BrushKey::Folder { group, folder } => BrushKey::Folder { group: photocraft_paint::presets::current_group(&group).to_string(), folder },
+            BrushKey::Folder { group, folder } => BrushKey::Folder { group: genphoto_paint::presets::current_group(&group).to_string(), folder },
             key => key,
         })
         .collect();
@@ -729,7 +729,7 @@ mod tests {
     use super::*;
 
     fn default_group_rows() -> Vec<PresetRow<BrushKey>> {
-        photocraft_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect()
+        genphoto_paint::presets::GROUPS.iter().map(|g| PresetRow::group(BrushKey::Folder { group: (*g).to_string(), folder: Vec::new() }, *g, 0)).collect()
     }
 
     #[test]

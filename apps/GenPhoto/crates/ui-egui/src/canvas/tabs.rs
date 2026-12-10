@@ -304,7 +304,7 @@ pub(crate) fn titled_name(app: &GenPhotoApp, st: &genphoto_engine::DocState) -> 
 }
 
 /// "© " when File Info marks the document Copyrighted, otherwise nothing.
-pub(crate) fn copyright_prefix(app: &PhotocraftApp, st: &photocraft_engine::DocState) -> &'static str {
+pub(crate) fn copyright_prefix(app: &GenPhotoApp, st: &genphoto_engine::DocState) -> &'static str {
     if app.doc_queries.copyrighted(&app.session, st) { "\u{a9} " } else { "" }
 }
 
