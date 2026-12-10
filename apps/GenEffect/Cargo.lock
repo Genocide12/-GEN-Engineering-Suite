@@ -1824,8 +1824,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -2475,654 +2475,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "geneffect"
-version = "0.26.0"
-dependencies = [
- "chrono",
- "cpal",
- "craft-automation",
- "craft-control",
- "craft-nightly",
- "craft-update",
- "geneffect-automation",
- "geneffect-engine",
- "geneffect-host",
- "geneffect-ui-egui",
- "eframe",
- "egui",
- "fmv-macos-events",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "pollster 1.0.1",
- "rfd 0.17.2",
- "rfd 0.18.0",
- "serde",
- "serde_json",
- "sysinfo",
- "tempfile",
- "thiserror 2.0.21",
- "winit",
- "winresource",
- "winsafe",
- "zbus",
-]
-
-[[package]]
-name = "geneffect-aep"
-version = "0.26.0"
-dependencies = [
- "craft-aep",
- "craft-cms",
- "craft-mime",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-keyframe",
- "geneffect-project",
- "geneffect-time",
- "log",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-automation"
-version = "0.26.0"
-dependencies = [
- "chrono",
- "craft-automation",
- "craft-control",
- "craft-jsonrpc",
- "craft-mime",
- "geneffect-engine",
- "geneffect-host",
- "geneffect-model",
- "geneffect-script",
- "image",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-cli"
-version = "0.26.0"
-dependencies = [
- "cpu-time",
- "craft-control",
- "geneffect-automation",
- "geneffect-engine",
- "geneffect-gpu",
- "geneffect-host",
- "geneffect-render",
- "geneffect-sam2",
- "geneffect-segment",
- "geneffect-time",
- "geneffect-track",
- "geneffect-ui-egui",
- "image",
- "serde_json",
-]
-
-[[package]]
-name = "geneffect-color"
-version = "0.26.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "geneffect-effects"
-version = "0.26.0"
-dependencies = [
- "chrono",
- "craft-cms",
- "geneffect-color",
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-project",
- "geneffect-raster",
- "geneffect-segment",
- "geneffect-track",
- "log",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "geneffect-engine"
-version = "0.26.0"
-dependencies = [
- "chrono",
- "craft-doc",
- "craft-docpath",
- "geneffect-aep",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-geom",
- "geneffect-interchange",
- "geneffect-keyframe",
- "geneffect-lottie",
- "geneffect-media",
- "geneffect-model",
- "geneffect-path",
- "geneffect-pdf",
- "geneffect-project",
- "geneffect-psd",
- "geneffect-raster",
- "geneffect-render",
- "geneffect-sam2",
- "geneffect-segment",
- "geneffect-svg",
- "geneffect-text",
- "geneffect-time",
- "geneffect-track",
- "exr",
- "image",
- "kurbo",
- "log",
- "memory-stats",
- "rayon",
- "same-file",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-export"
-version = "0.26.0"
-dependencies = [
- "craft-audio",
- "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
- "craft-gif",
- "craft-media",
- "craft-tga",
- "craft-video",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-keyframe",
- "geneffect-media",
- "geneffect-project",
- "geneffect-raster",
- "geneffect-render",
- "geneffect-time",
- "exr",
- "gif",
- "image",
- "log",
- "rayon",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-expr"
-version = "0.26.0"
-dependencies = [
- "boa_engine",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-path",
- "geneffect-project",
- "geneffect-render",
- "geneffect-text",
- "geneffect-time",
- "serde_json",
-]
-
-[[package]]
-name = "geneffect-geom"
-version = "0.26.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "geneffect-gpu"
-version = "0.26.0"
-dependencies = [
- "bytemuck",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-project",
- "geneffect-raster",
- "geneffect-render",
- "geneffect-time",
- "js-sys",
- "log",
- "pollster 1.0.1",
- "rayon",
- "wasm-bindgen",
- "web-time",
- "wgpu",
- "windows-registry",
-]
-
-[[package]]
-name = "geneffect-helper-host"
-version = "0.26.0"
-dependencies = [
- "bytemuck",
- "geneffect-effects",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "geneffect-host"
-version = "0.26.0"
-dependencies = [
- "craft-vectorcraft-format",
- "geneffect-engine",
- "geneffect-export",
- "geneffect-expr",
- "geneffect-helper-host",
- "geneffect-interchange",
- "geneffect-media",
- "geneffect-pdf",
- "geneffect-plugin",
- "geneffect-project",
- "geneffect-psd",
- "geneffect-raster",
- "geneffect-script",
- "geneffect-svg",
- "geneffect-time",
- "exr",
- "gif",
- "image",
- "log",
- "rayon",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "geneffect-interchange"
-version = "0.26.0"
-dependencies = [
- "craft-timeline",
- "geneffect-color",
- "geneffect-keyframe",
- "geneffect-project",
- "geneffect-time",
- "genfilm-geom",
- "genfilm-interchange",
- "genfilm-media",
- "genfilm-project",
- "genfilm-time",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-keyframe"
-version = "0.26.0"
-dependencies = [
- "geneffect-color",
- "geneffect-geom",
- "geneffect-time",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "geneffect-lottie"
-version = "0.26.0"
-dependencies = [
- "craft-docpath",
- "craft-lottie",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-keyframe",
- "geneffect-path",
- "geneffect-project",
- "geneffect-render",
- "geneffect-text",
- "geneffect-time",
- "kurbo",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-media"
-version = "0.26.0"
-dependencies = [
- "craft-audio",
- "craft-color",
- "craft-doc",
- "craft-docpath",
- "craft-dpx",
- "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
- "craft-frame",
- "craft-gif",
- "craft-media",
- "craft-media-source",
- "craft-time",
- "craft-video",
- "craft-webp",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-model",
- "geneffect-pdf",
- "geneffect-project",
- "geneffect-psd",
- "geneffect-raster",
- "geneffect-render",
- "geneffect-svg",
- "geneffect-time",
- "exr",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-frame",
- "genfilm-media",
- "genfilm-time",
- "gif",
- "half",
- "image",
- "log",
- "rayon",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-model"
-version = "0.26.0"
-dependencies = [
- "craft-mesh",
- "geneffect-geom",
- "image",
- "log",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-path"
-version = "0.26.0"
-dependencies = [
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-raster",
- "kurbo",
- "linesweeper",
- "log",
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "geneffect-pdf"
-version = "0.26.0"
-dependencies = [
- "craft-doc",
- "craft-pdf",
- "craft-ps",
- "craft-vectorcraft-format",
- "geneffect-raster",
- "geneffect-svg",
- "geneffect-text",
- "flate2",
- "image",
- "kurbo",
- "miniz_oxide 0.9.1",
- "serde_json",
- "skrifa 0.44.0",
- "wasm-bindgen-test",
- "zune-jpeg",
-]
-
-[[package]]
-name = "geneffect-plugin"
-version = "0.26.0"
-dependencies = [
- "geneffect-effects",
- "geneffect-keyframe",
- "geneffect-project",
- "serde_json",
- "wasmi",
-]
-
-[[package]]
-name = "geneffect-project"
-version = "0.26.0"
-dependencies = [
- "craft-ecproj-format",
- "geneffect-color",
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-time",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "geneffect-psd"
-version = "0.26.0"
-dependencies = [
- "craft-codepage",
- "craft-psd",
- "miniz_oxide 0.9.1",
-]
-
-[[package]]
-name = "geneffect-raster"
-version = "0.26.0"
-dependencies = [
- "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
- "geneffect-color",
- "geneffect-geom",
- "rayon",
- "tempfile",
-]
-
-[[package]]
-name = "geneffect-render"
-version = "0.26.0"
-dependencies = [
- "craft-texture",
- "geneffect-color",
- "geneffect-effects",
- "geneffect-geom",
- "geneffect-keyframe",
- "geneffect-model",
- "geneffect-path",
- "geneffect-project",
- "geneffect-raster",
- "geneffect-text",
- "geneffect-time",
- "half",
- "kurbo",
- "log",
- "lz4_flex",
- "rayon",
- "serde",
- "tempfile",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-sam2"
-version = "0.26.0"
-dependencies = [
- "bytemuck",
- "candle-core",
- "candle-nn",
- "geneffect-segment",
- "half",
- "log",
- "pollster 1.0.1",
- "rayon",
- "wgpu",
-]
-
-[[package]]
-name = "geneffect-script"
-version = "0.26.0"
-dependencies = [
- "boa_engine",
- "geneffect-aep",
- "geneffect-engine",
- "geneffect-expr",
- "geneffect-keyframe",
- "geneffect-path",
- "geneffect-project",
- "geneffect-psd",
- "geneffect-render",
- "geneffect-time",
- "serde_json",
- "socket2",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-segment"
-version = "0.26.0"
-dependencies = [
- "miniz_oxide 0.9.1",
- "ndarray",
- "rayon",
- "sha2",
-]
-
-[[package]]
-name = "geneffect-svg"
-version = "0.26.0"
-dependencies = [
- "craft-svg",
- "geneffect-geom",
- "geneffect-path",
- "geneffect-raster",
- "kurbo",
- "log",
- "rayon",
- "roxmltree",
-]
-
-[[package]]
-name = "geneffect-text"
-version = "0.26.0"
-dependencies = [
- "geneffect-keyframe",
- "harfrust 0.12.0",
- "kurbo",
- "skrifa 0.44.0",
- "unicode-bidi",
- "unicode-linebreak",
-]
-
-[[package]]
-name = "geneffect-time"
-version = "0.26.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "geneffect-track"
-version = "0.26.0"
-dependencies = [
- "craft-mime",
- "geneffect-project",
- "geneffect-raster",
- "geneffect-segment",
- "rayon",
- "serde",
- "serde_json",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-ui-egui"
-version = "0.26.0"
-dependencies = [
- "bytemuck",
- "chrono",
- "craft-automation",
- "craft-behavior",
- "craft-control",
- "craft-host",
- "craft-keymap",
- "craft-mime",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-window",
- "geneffect-color",
- "geneffect-engine",
- "geneffect-gpu",
- "geneffect-host",
- "geneffect-keyframe",
- "geneffect-media",
- "geneffect-path",
- "geneffect-project",
- "geneffect-render",
- "geneffect-segment",
- "geneffect-text",
- "geneffect-time",
- "geneffect-ui-egui",
- "eframe",
- "egui",
- "egui_extras",
- "egui_kittest",
- "exr",
- "half",
- "image",
- "kurbo",
- "log",
- "pollster 1.0.1",
- "rayon",
- "serde",
- "serde_json",
- "sys-locale",
- "tempfile",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "geneffect-web"
-version = "0.26.0"
-dependencies = [
- "crc32fast",
- "geneffect-engine",
- "geneffect-export",
- "geneffect-expr",
- "geneffect-gpu",
- "geneffect-host",
- "geneffect-media",
- "geneffect-ui-egui",
- "eframe",
- "egui",
- "js-sys",
- "log",
- "serde",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
-]
-
-[[package]]
 name = "eframe"
 version = "0.37.0"
 source = "git+https://github.com/storytold/egui.git?rev=b9770908e0f304896f9658d239a7b29cf8af1564#b9770908e0f304896f9658d239a7b29cf8af1564"
@@ -3543,7 +2895,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-bitstream"
+name = "filmcraft-bitstream"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3551,7 +2903,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-cfb"
+name = "filmcraft-cfb"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3559,7 +2911,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-codecs"
+name = "filmcraft-codecs"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3568,13 +2920,13 @@ dependencies = [
  "craft-media",
  "craft-video",
  "craft-y4m",
- "genfilm-bitstream",
- "genfilm-color",
- "genfilm-frame",
- "genfilm-isobmff",
- "genfilm-matroska",
- "genfilm-media",
- "genfilm-time",
+ "filmcraft-bitstream",
+ "filmcraft-color",
+ "filmcraft-frame",
+ "filmcraft-isobmff",
+ "filmcraft-matroska",
+ "filmcraft-media",
+ "filmcraft-time",
  "log",
  "rayon",
  "symphonia 0.5.5",
@@ -3583,7 +2935,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-color"
+name = "filmcraft-color"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3591,7 +2943,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-dng"
+name = "filmcraft-dng"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3603,18 +2955,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-frame"
+name = "filmcraft-frame"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
- "genfilm-color",
- "genfilm-time",
+ "filmcraft-color",
+ "filmcraft-time",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "genfilm-geom"
+name = "filmcraft-geom"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3622,19 +2974,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-interchange"
+name = "filmcraft-interchange"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
  "craft-aaf",
  "craft-audio",
  "craft-timeline",
- "genfilm-cfb",
- "genfilm-color",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-project",
- "genfilm-time",
+ "filmcraft-cfb",
+ "filmcraft-color",
+ "filmcraft-geom",
+ "filmcraft-media",
+ "filmcraft-project",
+ "filmcraft-time",
  "roxmltree",
  "serde",
  "serde_json",
@@ -3642,7 +2994,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-isobmff"
+name = "filmcraft-isobmff"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3650,7 +3002,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-matroska"
+name = "filmcraft-matroska"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3658,7 +3010,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-media"
+name = "filmcraft-media"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -3672,10 +3024,10 @@ dependencies = [
  "craft-sniff",
  "craft-tga",
  "craft-tiff",
- "genfilm-color",
- "genfilm-dng",
- "genfilm-frame",
- "genfilm-time",
+ "filmcraft-color",
+ "filmcraft-dng",
+ "filmcraft-frame",
+ "filmcraft-time",
  "image",
  "rayon",
  "serde",
@@ -3683,14 +3035,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-project"
+name = "filmcraft-project"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
- "genfilm-color",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-time",
+ "filmcraft-color",
+ "filmcraft-geom",
+ "filmcraft-media",
+ "filmcraft-time",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -3698,7 +3050,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm-time"
+name = "filmcraft-time"
 version = "0.20.1"
 source = "git+https://github.com/storytold/filmcraft?rev=e7345f6e04a9bb921c2613a6aa92d162edf39b3b#e7345f6e04a9bb921c2613a6aa92d162edf39b3b"
 dependencies = [
@@ -4080,6 +3432,654 @@ dependencies = [
  "paste",
  "raw-cpuid",
  "seq-macro",
+]
+
+[[package]]
+name = "geneffect"
+version = "0.26.0"
+dependencies = [
+ "chrono",
+ "cpal",
+ "craft-automation",
+ "craft-control",
+ "craft-nightly",
+ "craft-update",
+ "eframe",
+ "egui",
+ "fmv-macos-events",
+ "geneffect-automation",
+ "geneffect-engine",
+ "geneffect-host",
+ "geneffect-ui-egui",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "pollster 1.0.1",
+ "rfd 0.17.2",
+ "rfd 0.18.0",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "thiserror 2.0.21",
+ "winit",
+ "winresource",
+ "winsafe",
+ "zbus",
+]
+
+[[package]]
+name = "geneffect-aep"
+version = "0.26.0"
+dependencies = [
+ "craft-aep",
+ "craft-cms",
+ "craft-mime",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-keyframe",
+ "geneffect-project",
+ "geneffect-time",
+ "log",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-automation"
+version = "0.26.0"
+dependencies = [
+ "chrono",
+ "craft-automation",
+ "craft-control",
+ "craft-jsonrpc",
+ "craft-mime",
+ "geneffect-engine",
+ "geneffect-host",
+ "geneffect-model",
+ "geneffect-script",
+ "image",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-cli"
+version = "0.26.0"
+dependencies = [
+ "cpu-time",
+ "craft-control",
+ "geneffect-automation",
+ "geneffect-engine",
+ "geneffect-gpu",
+ "geneffect-host",
+ "geneffect-render",
+ "geneffect-sam2",
+ "geneffect-segment",
+ "geneffect-time",
+ "geneffect-track",
+ "geneffect-ui-egui",
+ "image",
+ "serde_json",
+]
+
+[[package]]
+name = "geneffect-color"
+version = "0.26.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "geneffect-effects"
+version = "0.26.0"
+dependencies = [
+ "chrono",
+ "craft-cms",
+ "geneffect-color",
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-project",
+ "geneffect-raster",
+ "geneffect-segment",
+ "geneffect-track",
+ "log",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "geneffect-engine"
+version = "0.26.0"
+dependencies = [
+ "chrono",
+ "craft-doc",
+ "craft-docpath",
+ "exr",
+ "geneffect-aep",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-geom",
+ "geneffect-interchange",
+ "geneffect-keyframe",
+ "geneffect-lottie",
+ "geneffect-media",
+ "geneffect-model",
+ "geneffect-path",
+ "geneffect-pdf",
+ "geneffect-project",
+ "geneffect-psd",
+ "geneffect-raster",
+ "geneffect-render",
+ "geneffect-sam2",
+ "geneffect-segment",
+ "geneffect-svg",
+ "geneffect-text",
+ "geneffect-time",
+ "geneffect-track",
+ "image",
+ "kurbo",
+ "log",
+ "memory-stats",
+ "rayon",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-export"
+version = "0.26.0"
+dependencies = [
+ "craft-audio",
+ "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
+ "craft-gif",
+ "craft-media",
+ "craft-tga",
+ "craft-video",
+ "exr",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-keyframe",
+ "geneffect-media",
+ "geneffect-project",
+ "geneffect-raster",
+ "geneffect-render",
+ "geneffect-time",
+ "gif",
+ "image",
+ "log",
+ "rayon",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-expr"
+version = "0.26.0"
+dependencies = [
+ "boa_engine",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-path",
+ "geneffect-project",
+ "geneffect-render",
+ "geneffect-text",
+ "geneffect-time",
+ "serde_json",
+]
+
+[[package]]
+name = "geneffect-geom"
+version = "0.26.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "geneffect-gpu"
+version = "0.26.0"
+dependencies = [
+ "bytemuck",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-project",
+ "geneffect-raster",
+ "geneffect-render",
+ "geneffect-time",
+ "js-sys",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "wasm-bindgen",
+ "web-time",
+ "wgpu",
+ "windows-registry",
+]
+
+[[package]]
+name = "geneffect-helper-host"
+version = "0.26.0"
+dependencies = [
+ "bytemuck",
+ "geneffect-effects",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "geneffect-host"
+version = "0.26.0"
+dependencies = [
+ "craft-vectorcraft-format",
+ "exr",
+ "geneffect-engine",
+ "geneffect-export",
+ "geneffect-expr",
+ "geneffect-helper-host",
+ "geneffect-interchange",
+ "geneffect-media",
+ "geneffect-pdf",
+ "geneffect-plugin",
+ "geneffect-project",
+ "geneffect-psd",
+ "geneffect-raster",
+ "geneffect-script",
+ "geneffect-svg",
+ "geneffect-time",
+ "gif",
+ "image",
+ "log",
+ "rayon",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "geneffect-interchange"
+version = "0.26.0"
+dependencies = [
+ "craft-timeline",
+ "filmcraft-geom",
+ "filmcraft-interchange",
+ "filmcraft-media",
+ "filmcraft-project",
+ "filmcraft-time",
+ "geneffect-color",
+ "geneffect-keyframe",
+ "geneffect-project",
+ "geneffect-time",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-keyframe"
+version = "0.26.0"
+dependencies = [
+ "geneffect-color",
+ "geneffect-geom",
+ "geneffect-time",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "geneffect-lottie"
+version = "0.26.0"
+dependencies = [
+ "craft-docpath",
+ "craft-lottie",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-keyframe",
+ "geneffect-path",
+ "geneffect-project",
+ "geneffect-render",
+ "geneffect-text",
+ "geneffect-time",
+ "kurbo",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-media"
+version = "0.26.0"
+dependencies = [
+ "craft-audio",
+ "craft-color",
+ "craft-doc",
+ "craft-docpath",
+ "craft-dpx",
+ "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
+ "craft-frame",
+ "craft-gif",
+ "craft-media",
+ "craft-media-source",
+ "craft-time",
+ "craft-video",
+ "craft-webp",
+ "exr",
+ "filmcraft-codecs",
+ "filmcraft-color",
+ "filmcraft-frame",
+ "filmcraft-media",
+ "filmcraft-time",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-model",
+ "geneffect-pdf",
+ "geneffect-project",
+ "geneffect-psd",
+ "geneffect-raster",
+ "geneffect-render",
+ "geneffect-svg",
+ "geneffect-time",
+ "gif",
+ "half",
+ "image",
+ "log",
+ "rayon",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-model"
+version = "0.26.0"
+dependencies = [
+ "craft-mesh",
+ "geneffect-geom",
+ "image",
+ "log",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-path"
+version = "0.26.0"
+dependencies = [
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-raster",
+ "kurbo",
+ "linesweeper",
+ "log",
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "geneffect-pdf"
+version = "0.26.0"
+dependencies = [
+ "craft-doc",
+ "craft-pdf",
+ "craft-ps",
+ "craft-vectorcraft-format",
+ "flate2",
+ "geneffect-raster",
+ "geneffect-svg",
+ "geneffect-text",
+ "image",
+ "kurbo",
+ "miniz_oxide 0.9.1",
+ "serde_json",
+ "skrifa 0.44.0",
+ "wasm-bindgen-test",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "geneffect-plugin"
+version = "0.26.0"
+dependencies = [
+ "geneffect-effects",
+ "geneffect-keyframe",
+ "geneffect-project",
+ "serde_json",
+ "wasmi",
+]
+
+[[package]]
+name = "geneffect-project"
+version = "0.26.0"
+dependencies = [
+ "craft-ecproj-format",
+ "geneffect-color",
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-time",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "geneffect-psd"
+version = "0.26.0"
+dependencies = [
+ "craft-codepage",
+ "craft-psd",
+ "miniz_oxide 0.9.1",
+]
+
+[[package]]
+name = "geneffect-raster"
+version = "0.26.0"
+dependencies = [
+ "craft-exr 0.1.0 (git+https://github.com/storytold/craft-libs?rev=241ed3863a4a269b414ace0faa41d4ee7a6a48a5)",
+ "geneffect-color",
+ "geneffect-geom",
+ "rayon",
+ "tempfile",
+]
+
+[[package]]
+name = "geneffect-render"
+version = "0.26.0"
+dependencies = [
+ "craft-texture",
+ "geneffect-color",
+ "geneffect-effects",
+ "geneffect-geom",
+ "geneffect-keyframe",
+ "geneffect-model",
+ "geneffect-path",
+ "geneffect-project",
+ "geneffect-raster",
+ "geneffect-text",
+ "geneffect-time",
+ "half",
+ "kurbo",
+ "log",
+ "lz4_flex",
+ "rayon",
+ "serde",
+ "tempfile",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-sam2"
+version = "0.26.0"
+dependencies = [
+ "bytemuck",
+ "candle-core",
+ "candle-nn",
+ "geneffect-segment",
+ "half",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "wgpu",
+]
+
+[[package]]
+name = "geneffect-script"
+version = "0.26.0"
+dependencies = [
+ "boa_engine",
+ "geneffect-aep",
+ "geneffect-engine",
+ "geneffect-expr",
+ "geneffect-keyframe",
+ "geneffect-path",
+ "geneffect-project",
+ "geneffect-psd",
+ "geneffect-render",
+ "geneffect-time",
+ "serde_json",
+ "socket2",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-segment"
+version = "0.26.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "ndarray",
+ "rayon",
+ "sha2",
+]
+
+[[package]]
+name = "geneffect-svg"
+version = "0.26.0"
+dependencies = [
+ "craft-svg",
+ "geneffect-geom",
+ "geneffect-path",
+ "geneffect-raster",
+ "kurbo",
+ "log",
+ "rayon",
+ "roxmltree",
+]
+
+[[package]]
+name = "geneffect-text"
+version = "0.26.0"
+dependencies = [
+ "geneffect-keyframe",
+ "harfrust 0.12.0",
+ "kurbo",
+ "skrifa 0.44.0",
+ "unicode-bidi",
+ "unicode-linebreak",
+]
+
+[[package]]
+name = "geneffect-time"
+version = "0.26.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "geneffect-track"
+version = "0.26.0"
+dependencies = [
+ "craft-mime",
+ "geneffect-project",
+ "geneffect-raster",
+ "geneffect-segment",
+ "rayon",
+ "serde",
+ "serde_json",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-ui-egui"
+version = "0.26.0"
+dependencies = [
+ "bytemuck",
+ "chrono",
+ "craft-automation",
+ "craft-behavior",
+ "craft-control",
+ "craft-host",
+ "craft-keymap",
+ "craft-mime",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-window",
+ "eframe",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "exr",
+ "geneffect-color",
+ "geneffect-engine",
+ "geneffect-gpu",
+ "geneffect-host",
+ "geneffect-keyframe",
+ "geneffect-media",
+ "geneffect-path",
+ "geneffect-project",
+ "geneffect-render",
+ "geneffect-segment",
+ "geneffect-text",
+ "geneffect-time",
+ "geneffect-ui-egui",
+ "half",
+ "image",
+ "kurbo",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tempfile",
+ "toml",
+ "web-time",
+]
+
+[[package]]
+name = "geneffect-web"
+version = "0.26.0"
+dependencies = [
+ "crc32fast",
+ "eframe",
+ "egui",
+ "geneffect-engine",
+ "geneffect-export",
+ "geneffect-expr",
+ "geneffect-gpu",
+ "geneffect-host",
+ "geneffect-media",
+ "geneffect-ui-egui",
+ "js-sys",
+ "log",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -8630,7 +8630,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8640,14 +8640,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]

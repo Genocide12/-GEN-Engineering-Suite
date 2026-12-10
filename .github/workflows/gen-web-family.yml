@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gen-web-family-${{ github.ref }}
+  group: gen-web-family-batch-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -40,10 +40,16 @@ jobs:
       - id: matrix
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         env:
-          REQUESTED_APP: ${{ inputs.app || 'GenDeck' }}
+          REQUESTED_APP: ${{ inputs.app || 'all' }}
+          AUTO_BATCH: ${{ github.event_name == 'push' }}
         run: |
           set -euo pipefail
           json="$(python3 scripts/gen-web-family.py matrix "$REQUESTED_APP")"
+          # GenDeck already has its own exact-head functional run. This push
+          # batch validates the remaining apps without repeating that job.
+          if [ "$AUTO_BATCH" = true ]; then
+            json="$(jq -c '.include |= map(select(.app != "GenDeck"))' <<< "$json")"
+          fi
           printf 'json=%s\n' "$json" >> "$GITHUB_OUTPUT"
   verify:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'

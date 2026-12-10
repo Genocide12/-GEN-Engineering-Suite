@@ -1498,8 +1498,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -2762,6 +2762,290 @@ dependencies = [
 ]
 
 [[package]]
+name = "gengrid"
+version = "0.20.0"
+dependencies = [
+ "arboard",
+ "chrono",
+ "craft-automation",
+ "craft-control",
+ "craft-nightly",
+ "craft-print",
+ "craft-ui",
+ "craft-update",
+ "eframe",
+ "egui",
+ "fmv-macos-events",
+ "gengrid-engine",
+ "gengrid-mcp",
+ "gengrid-sandbox",
+ "gengrid-ui-egui",
+ "image",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "pollster 1.0.1",
+ "rfd",
+ "serde_json",
+ "winit",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "gengrid-calc"
+version = "0.20.0"
+dependencies = [
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-model",
+ "gengrid-numfmt",
+ "log",
+]
+
+[[package]]
+name = "gengrid-chart"
+version = "0.20.0"
+dependencies = [
+ "gengrid-calc",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-model",
+ "gengrid-numfmt",
+ "serde",
+]
+
+[[package]]
+name = "gengrid-cli"
+version = "0.20.0"
+dependencies = [
+ "craft-control",
+ "gengrid-engine",
+ "gengrid-mcp",
+ "gengrid-sandbox",
+ "log",
+ "quick-xml 0.42.0",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "gengrid-core"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gengrid-dax"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gengrid-engine"
+version = "0.20.0"
+dependencies = [
+ "cap-std",
+ "craft-csv",
+ "craft-gridcraft-format",
+ "gengrid-calc",
+ "gengrid-chart",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-math",
+ "gengrid-model",
+ "gengrid-numfmt",
+ "gengrid-pdf",
+ "gengrid-xlsx",
+ "getrandom 0.4.3",
+ "image",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "gengrid-formula"
+version = "0.20.0"
+dependencies = [
+ "gengrid-core",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gengrid-functions"
+version = "0.20.0"
+dependencies = [
+ "gengrid-core",
+ "regex",
+]
+
+[[package]]
+name = "gengrid-math"
+version = "0.20.0"
+dependencies = [
+ "ratex-font",
+ "ratex-layout",
+ "ratex-parser",
+ "ratex-types",
+]
+
+[[package]]
+name = "gengrid-mcp"
+version = "0.20.0"
+dependencies = [
+ "craft-automation",
+ "craft-control",
+ "craft-mcp-server",
+ "craft-ui",
+ "egui",
+ "gengrid-engine",
+ "log",
+ "serde_json",
+]
+
+[[package]]
+name = "gengrid-model"
+version = "0.20.0"
+dependencies = [
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-math",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gengrid-numfmt"
+version = "0.20.0"
+dependencies = [
+ "gengrid-core",
+]
+
+[[package]]
+name = "gengrid-pdf"
+version = "0.20.0"
+dependencies = [
+ "craft-pdf",
+ "craft-stream-codecs",
+ "harfrust 0.12.0",
+ "sha2 0.11.1",
+ "skrifa 0.44.0",
+ "unicode-bidi",
+]
+
+[[package]]
+name = "gengrid-sandbox"
+version = "0.20.0"
+dependencies = [
+ "landlock",
+ "libc",
+ "nix",
+ "seccompiler",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gengrid-ui-egui"
+version = "0.20.0"
+dependencies = [
+ "craft-automation",
+ "craft-behavior",
+ "craft-control",
+ "craft-host",
+ "craft-keymap",
+ "craft-print",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-window",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "epaint_default_fonts",
+ "gengrid-chart",
+ "gengrid-engine",
+ "gengrid-xlsx",
+ "image",
+ "log",
+ "serde",
+ "serde_json",
+ "skrifa 0.44.0",
+ "sys-locale",
+ "toml",
+ "unicode-bidi",
+ "web-sys",
+ "web-time",
+ "zbus",
+]
+
+[[package]]
+name = "gengrid-web"
+version = "0.20.0"
+dependencies = [
+ "craft-web-api",
+ "craft-web-host",
+ "eframe",
+ "egui",
+ "gengrid-engine",
+ "gengrid-ui-egui",
+ "js-sys",
+ "log",
+ "rfd",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "gengrid-xlsx"
+version = "0.20.0"
+dependencies = [
+ "craft-cfb",
+ "craft-csv",
+ "craft-drawingml",
+ "craft-math",
+ "craft-ods",
+ "craft-offcrypto",
+ "craft-opc",
+ "craft-xls",
+ "craft-xlsx",
+ "craft-xml",
+ "gengrid-core",
+ "gengrid-formula",
+ "gengrid-functions",
+ "gengrid-math",
+ "gengrid-model",
+ "quick-xml 0.42.0",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2953,290 +3237,6 @@ dependencies = [
  "presser",
  "thiserror 2.0.21",
  "windows",
-]
-
-[[package]]
-name = "gengrid"
-version = "0.20.0"
-dependencies = [
- "arboard",
- "chrono",
- "craft-automation",
- "craft-control",
- "craft-nightly",
- "craft-print",
- "craft-ui",
- "craft-update",
- "eframe",
- "egui",
- "fmv-macos-events",
- "gengrid-engine",
- "gengrid-mcp",
- "gengrid-sandbox",
- "gengrid-ui-egui",
- "image",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "pollster 1.0.1",
- "rfd",
- "serde_json",
- "winit",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "gengrid-calc"
-version = "0.20.0"
-dependencies = [
- "gengrid-core",
- "gengrid-formula",
- "gengrid-functions",
- "gengrid-model",
- "gengrid-numfmt",
- "log",
-]
-
-[[package]]
-name = "gengrid-chart"
-version = "0.20.0"
-dependencies = [
- "gengrid-calc",
- "gengrid-core",
- "gengrid-formula",
- "gengrid-model",
- "gengrid-numfmt",
- "serde",
-]
-
-[[package]]
-name = "gengrid-cli"
-version = "0.20.0"
-dependencies = [
- "craft-control",
- "gengrid-engine",
- "gengrid-mcp",
- "gengrid-sandbox",
- "log",
- "quick-xml 0.42.0",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "gengrid-core"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "js-sys",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gengrid-dax"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "js-sys",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gengrid-engine"
-version = "0.20.0"
-dependencies = [
- "cap-std",
- "craft-csv",
- "craft-gridcraft-format",
- "getrandom 0.4.3",
- "gengrid-calc",
- "gengrid-chart",
- "gengrid-core",
- "gengrid-formula",
- "gengrid-functions",
- "gengrid-math",
- "gengrid-model",
- "gengrid-numfmt",
- "gengrid-pdf",
- "gengrid-xlsx",
- "image",
- "log",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "gengrid-formula"
-version = "0.20.0"
-dependencies = [
- "gengrid-core",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gengrid-functions"
-version = "0.20.0"
-dependencies = [
- "gengrid-core",
- "regex",
-]
-
-[[package]]
-name = "gengrid-math"
-version = "0.20.0"
-dependencies = [
- "ratex-font",
- "ratex-layout",
- "ratex-parser",
- "ratex-types",
-]
-
-[[package]]
-name = "gengrid-mcp"
-version = "0.20.0"
-dependencies = [
- "craft-automation",
- "craft-control",
- "craft-mcp-server",
- "craft-ui",
- "egui",
- "gengrid-engine",
- "log",
- "serde_json",
-]
-
-[[package]]
-name = "gengrid-model"
-version = "0.20.0"
-dependencies = [
- "gengrid-core",
- "gengrid-formula",
- "gengrid-math",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "sha2 0.11.1",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gengrid-numfmt"
-version = "0.20.0"
-dependencies = [
- "gengrid-core",
-]
-
-[[package]]
-name = "gengrid-pdf"
-version = "0.20.0"
-dependencies = [
- "craft-pdf",
- "craft-stream-codecs",
- "harfrust 0.12.0",
- "sha2 0.11.1",
- "skrifa 0.44.0",
- "unicode-bidi",
-]
-
-[[package]]
-name = "gengrid-sandbox"
-version = "0.20.0"
-dependencies = [
- "landlock",
- "libc",
- "nix",
- "seccompiler",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gengrid-ui-egui"
-version = "0.20.0"
-dependencies = [
- "craft-automation",
- "craft-behavior",
- "craft-control",
- "craft-host",
- "craft-keymap",
- "craft-print",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-window",
- "egui",
- "egui_extras",
- "egui_kittest",
- "epaint_default_fonts",
- "gengrid-chart",
- "gengrid-engine",
- "gengrid-xlsx",
- "image",
- "log",
- "serde",
- "serde_json",
- "skrifa 0.44.0",
- "sys-locale",
- "toml",
- "unicode-bidi",
- "web-sys",
- "web-time",
- "zbus",
-]
-
-[[package]]
-name = "gengrid-web"
-version = "0.20.0"
-dependencies = [
- "craft-web-api",
- "craft-web-host",
- "eframe",
- "egui",
- "gengrid-engine",
- "gengrid-ui-egui",
- "js-sys",
- "log",
- "rfd",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "gengrid-xlsx"
-version = "0.20.0"
-dependencies = [
- "craft-cfb",
- "craft-csv",
- "craft-drawingml",
- "craft-math",
- "craft-ods",
- "craft-offcrypto",
- "craft-opc",
- "craft-xls",
- "craft-xlsx",
- "craft-xml",
- "gengrid-core",
- "gengrid-formula",
- "gengrid-functions",
- "gengrid-math",
- "gengrid-model",
- "quick-xml 0.42.0",
- "sha2 0.11.1",
- "thiserror 2.0.21",
- "zip",
 ]
 
 [[package]]
@@ -7401,7 +7401,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -7411,14 +7411,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]
