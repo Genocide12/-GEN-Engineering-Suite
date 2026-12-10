@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-title" content="GEN Suite">
   <meta name="description" content="GEN Engineering Suite: каталог приложений и подтверждённых сборок.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -15,24 +15,9 @@
 </head>
 <body>
   <main>
-    <header class="top">
-      <a class="brand" href="./" aria-label="GEN Suite: главная"><img alt="" width="44" height="44" src="./icon.svg">GEN <span>SUITE</span></a>
-      <a href="./licenses.html">Лицензии</a>
-    </header>
-    <section class="intro" aria-labelledby="heading">
-      <p class="eyebrow">Инженерный пакет</p>
-      <h1 id="heading">GEN Engineering Suite</h1>
-      <p>Каталог инструментов для черчения, документов и работы с медиа. Здесь появятся ссылки на проверенные сборки GEN. Установка портала не устанавливает редакторы.</p>
-      <button id="install" hidden type="button">Установить портал</button>
-      <details id="install-help">
-        <summary>Как добавить на главный экран</summary>
-        <p>На iPhone или iPad откройте портал в Safari: «Поделиться» → «На экран “Домой”» → «Добавить». В Chrome или Edge на компьютере и Android используйте пункт «Установить» в меню браузера, если он доступен.</p>
-        <p>После первого открытия каталог и справка доступны без сети. Ссылки на сборки и внешние ресурсы могут требовать подключения.</p>
-      </details>
-    </section>
+    <header class="top"><div class="brand-mark" aria-hidden="true">G</div><div><h1>GEN Suite</h1><p>Единая экосистема приложений</p></div></header>
     <section aria-labelledby="catalog-heading">
-      <div class="section-title"><h2 id="catalog-heading">Приложения</h2><p id="count" aria-live="polite"></p></div>
-      <div class="controls">
+      <div class="controls" hidden><span id="catalog-heading">Приложения</span><span id="count"></span>
         <div><label for="search">Поиск по каталогу</label><input id="search" type="search" placeholder="Например, черчение или PDF" autocomplete="off"></div>
         <div><label for="filter">Доступность</label><select id="filter"><option value="all">Все приложения</option><option value="web">Есть веб-сборка</option><option value="native">Есть настольная сборка</option></select></div>
       </div>
@@ -40,7 +25,7 @@
       <div class="grid" id="apps"></div>
       <noscript>Включите JavaScript, чтобы открыть каталог.</noscript>
     </section>
-    <footer><span>GEN Engineering Suite · независимый проект</span><a href="https://github.com/Genocide12/-GEN-Engineering-Suite">Репозиторий</a></footer>
+    <dialog id="app-detail"><div id="app-detail-body"></div><form method="dialog"><button>Закрыть</button></form></dialog><footer><button id="install" hidden type="button">Установить портал</button><a href="./licenses.html">Лицензии</a><span>GEN Engineering Suite · независимый проект</span><a href="https://github.com/Genocide12/-GEN-Engineering-Suite">Репозиторий</a></footer>
   </main>
 </body>
 </html>
