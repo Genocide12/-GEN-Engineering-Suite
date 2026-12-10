@@ -53,6 +53,8 @@ export type MiraiProps = {
   showMaskLayer: boolean;
   /** Forwarded to SplitPane so the backdrop fills the parent (no 56px top-bar reserve). */
   fillParentHeight?: boolean;
+  /** Opt-in one-finger brush, eraser and shape drawing for the standalone browser editor. */
+  touchPainting?: boolean;
 };
 
 const InpaintingColor = "rgba(39, 187, 245, 0.54)";
@@ -79,6 +81,7 @@ export const PaintSurface = ({
   baseImageRef,
   showMaskLayer = false,
   fillParentHeight = false,
+  touchPainting = false,
 }: MiraiProps) => {
   const singlePaneMode = true;
 
@@ -311,7 +314,7 @@ export const PaintSurface = ({
     );
   };
 
-  const handleStageMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageMouseDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     const stage = stageRef.current;
     if (!stage) return;
     const point = stage.getPointerPosition();
@@ -487,7 +490,7 @@ export const PaintSurface = ({
   };
 
   const handleStageMouseMove = useCallback(
-    (e: Konva.KonvaEventObject<MouseEvent>) => {
+    (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       // This function causes potential re-renders and can fire hundreds of times
       // Throttling this should help keep everything running efficiently.
       // Don't even bother entertaining this event if it's too early
@@ -838,7 +841,12 @@ export const PaintSurface = ({
 
   const handleTouchStart = (e: Konva.KonvaEventObject<TouchEvent>) => {
     const touches = e.evt.touches;
+    if (touchPainting && touches.length === 1 && (activeTool === "draw" || activeTool === "eraser" || activeTool === "shape")) {
+      e.evt.preventDefault();
+      handleStageMouseDown(e);
+    }
     if (touches.length === 2) {
+      if (touchPainting) handleStageMouseUp();
       setIsPinching(true);
       setLastPinchDistance(getTouchDistance(touches));
     }
@@ -846,6 +854,10 @@ export const PaintSurface = ({
 
   const handleTouchMove = (e: Konva.KonvaEventObject<TouchEvent>) => {
     const touches = e.evt.touches;
+    if (touchPainting && touches.length === 1 && (isDrawing || isDrawingShape)) {
+      e.evt.preventDefault();
+      handleStageMouseMove(e);
+    }
     if (touches.length === 2 && isPinching && lastPinchDistance) {
       e.evt.preventDefault();
 
@@ -893,6 +905,7 @@ export const PaintSurface = ({
 
   const handleTouchEnd = (e: Konva.KonvaEventObject<TouchEvent>) => {
     const touches = e.evt.touches;
+    if (touchPainting && touches.length === 0) handleStageMouseUp();
     if (touches.length < 2) {
       setIsPinching(false);
       setLastPinchDistance(null);

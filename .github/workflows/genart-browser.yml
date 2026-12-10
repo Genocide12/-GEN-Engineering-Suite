@@ -1,0 +1,63 @@
+name: Verify GenArt local browser editor
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/genart-browser.yml'
+      - 'apps/GenArt/frontend/apps/genart/browser/**'
+      - 'apps/GenArt/frontend/apps/genart/vite.browser.config.ts'
+      - 'apps/GenArt/frontend/libs/components/pagedraw/**'
+      - 'apps/GenArt/frontend/libs/common/src/lib/assets/images/**'
+      - 'apps/GenArt/frontend/package*.json'
+      - 'apps/GenArt/LICENSE-*'
+      - 'apps/GenArt/NOTICE'
+      - 'apps/GenArt/GEN-PROVENANCE.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genart-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/GenArt/frontend
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/GenArt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.12.0'
+      - name: Install exact npm lockfile without lifecycle scripts
+        run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: Build the local editor and original notices
+        run: ./node_modules/.bin/vite build --config apps/genart/vite.browser.config.ts
+      - name: Install Chromium pinned by locked Playwright 1.63.0
+        run: ./node_modules/.bin/playwright install --with-deps chromium --only-shell
+      - name: Verify the served production build with desktop and 390px touch pixel tests
+        run: |
+          site="$(mktemp -d)"
+          mkdir -p "$site/suite/web/GenArt"
+          cp -a apps/genart/dist-browser/. "$site/suite/web/GenArt/"
+          python3 -m http.server 8768 --bind 127.0.0.1 --directory "$site" &
+          server="$!"
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:8768/suite/web/GenArt/
+          curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 3 --fail --silent "$url" >/dev/null
+          GENART_TEST_URL="$url" node apps/genart/browser/test/entry.smoke.mjs
+      - name: Preserve only the tested build and original notices
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: GenArt-local-browser-tested-${{ github.sha }}
+          path: apps/GenArt/frontend/apps/genart/dist-browser/
+          if-no-files-found: error
+          retention-days: 7
