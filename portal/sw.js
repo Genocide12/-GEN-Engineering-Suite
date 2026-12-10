@@ -1,1 +1,31 @@
-const CACHE='gen-portal-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./icon.svg','./manifest.webmanifest']))));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin||new URL(e.request.url).pathname.includes('/apps/'))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(r=>r||Response.error())))})
+'use strict';
+const prefix='gen-portal:'+self.registration.scope+':';
+const cacheName=prefix+'__GEN_BUILD_VERSION__';
+const assets=/*__GEN_SHELL_ASSETS__*/[];
+const owned=new Set(assets.map(file=>new URL(file,self.registration.scope).href));
+
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(cacheName).then(cache=>
+    cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()) if(key.startsWith(prefix) && key!==cacheName) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET') return;
+  const url=new URL(request.url);
+  // Shell only. Never intercept editor files, private requests, or other sites.
+  const isExact=owned.has(url.origin+url.pathname);
+  if(!isExact) return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName);
+    // Keep HTML, logic and catalog from one deployed version while this worker is active.
+    const stored=await cache.match(url.origin+url.pathname);
+    if(stored) return stored;
+    return fetch(request);
+  })());
+});

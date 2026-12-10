@@ -1,17 +1,16 @@
 {
-  "name": "GEN Suite",
-  "short_name": "GEN",
+  "id": "./",
+  "name": "GEN Engineering Suite",
+  "short_name": "GEN Suite",
+  "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#10151d",
-  "theme_color": "#10151d",
+  "background_color": "#111827",
+  "theme_color": "#111827",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    {"src":"./icons/gen-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icons/gen-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./icons/gen-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ]
 }
