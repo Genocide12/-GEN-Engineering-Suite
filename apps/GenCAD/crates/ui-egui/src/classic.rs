@@ -397,10 +397,12 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let _ = ctx.run_ui(raw, |ui| {
+            let mut output = ctx.run_ui(raw, |ui| {
                 app.logic(ui.ctx());
                 app.ui(ui);
             });
+            // The input harness has no renderer to consume texture updates.
+            output.textures_delta.clear();
         };
         frame(&mut app, Vec::new());
         frame(&mut app, Vec::new());
