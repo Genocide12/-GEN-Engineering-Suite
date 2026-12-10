@@ -1,12 +1,17 @@
 'use strict';
 const prefix='gen-portal:'+self.registration.scope+':';
-const cacheName=prefix+'64c46c131688cd644e54';
+const cacheName=prefix+'970fc5fe0903e0456f68';
 const assets=["./","./index.html","./styles.css","./app.js","./catalog.json","./licenses.html","./manifest.webmanifest","./icon.svg","./icons/gen-192.png","./icons/gen-512.png","./icons/gen-maskable-512.png","./icons/apple-touch-icon.png"];
 const owned=new Set(assets.map(file=>new URL(file,self.registration.scope).href));
 
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>
-    cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})));
+    // Installed launchers can keep a client open for a long time. Publish only after
+    // the whole new shell is cached; this worker never intercepts editor requests.
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
