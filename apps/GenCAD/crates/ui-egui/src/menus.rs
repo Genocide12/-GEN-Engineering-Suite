@@ -7,6 +7,7 @@ use crate::{CadApp, Pick};
 
 /// The top-level menus, in order.
 pub const MENUS: &[&str] = &["File", "Edit", "View", "Insert", "Format", "Tools", "Draw", "Dimension", "Modify", "Window", "Help"];
+const CLASSIC_MENUS: &[&str] = &["File", "Edit", "View", "Insert", "Format", "Tools", "Draw", "Dimension", "Modify", "Parametric", "Window", "Help"];
 
 /// The reference menu tree (feature names, four spaces per level): the order every menu lists
 /// its items in. The same file is `cargo xtask parity`'s oracle.
@@ -84,6 +85,10 @@ pub const UI_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
     ("ui.spacemouse.navigate", "3D Mouse Navigation", &[], None),
     ("ui.dock", "Arrange Panel", &[], None),
     ("ui.dock.reset", "Reset Panel Layout", &["Window", "Reset Panel Layout"], None),
+    ("ui.workspace.classic", "Classic 2014", &["Window", "Workspace", "Classic 2014"], None),
+    ("ui.workspace.modern", "Modern Workspace", &["Window", "Workspace", "Modern Workspace"], None),
+    ("ui.workspace.reset", "Reset Workspace", &["Window", "Workspace", "Reset Workspace"], None),
+    ("ui.workspace.inventory", "Workspace Command Inventory", &[], None),
     ("ui.open", "Open...", &[], Some("Cmd+O")),
     (PROVIDER_RECENT_OPEN, "Open Provider File", &[], None),
     ("ui.newtemplate", "New from Template...", &["File", "New from Template..."], None),
@@ -154,6 +159,9 @@ pub fn run_ui_command(app: &mut CadApp, id: &str, params: &Value) -> Option<Resu
 }
 
 fn route_ui_subsystems(app: &mut CadApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+    if crate::classic::is_command(id) {
+        return crate::classic::route(app, id);
+    }
     if let Some(result) = crate::spacemouse::route(app, id, params) {
         return Some(result);
     }
@@ -731,7 +739,9 @@ pub enum Entry {
 
 /// The full menu tree from the command registry plus UI commands, in registration order.
 pub fn tree(app: &CadApp) -> Vec<(String, Vec<Entry>)> {
-    let mut out: Vec<(String, Vec<Entry>)> = MENUS.iter().map(|m| (m.to_string(), Vec::new())).collect();
+    let classic = app.ui.workspace_mode == crate::classic::Mode::Classic2014;
+    let headings = if classic { CLASSIC_MENUS } else { MENUS };
+    let mut out: Vec<(String, Vec<Entry>)> = headings.iter().map(|m| (m.to_string(), Vec::new())).collect();
     let user = &app.ui.shortcuts;
     let mut add = |path: &[&str], label: &str, id: &str, shortcut: Option<&str>, enabled: bool| {
         let Some((top, rest)) = path.split_first() else { return };
@@ -761,15 +771,26 @@ pub fn tree(app: &CadApp) -> Vec<(String, Vec<Entry>)> {
         }
     };
     for c in gencad_engine::command_specs() {
+        let enabled = crate::clipboard::offered(&app.session, c);
         if !c.menu.is_empty() {
-            add(c.menu, c.label, c.id, c.shortcut, crate::clipboard::offered(&app.session, c));
+            if classic {
+                add(&crate::classic::path(c.menu), c.label, c.id, c.shortcut, enabled);
+            } else {
+                add(c.menu, c.label, c.id, c.shortcut, enabled);
+            }
+        } else if classic && let Some(path) = crate::classic::extra_interactive(c) {
+            add(&path, c.label, c.id, c.shortcut, enabled);
         }
     }
     for (id, label, menu, sc) in UI_COMMANDS {
         if !menu.is_empty() {
             // The UCS icon is a setting of the drawing: off the menu's reach when none is open.
             let enabled = !id.starts_with("ui.toggle.ucsicon") || app.session.doc().is_ok();
-            add(menu, label, id, *sc, enabled);
+            if classic {
+                add(&crate::classic::path(menu), label, id, *sc, enabled);
+            } else {
+                add(menu, label, id, *sc, enabled);
+            }
         }
     }
     if let Some((_, file)) = out.iter_mut().find(|(m, _)| m == "File") {
@@ -777,7 +798,12 @@ pub fn tree(app: &CadApp) -> Vec<(String, Vec<Entry>)> {
         file.insert(at, Entry::Sub { label: OPEN_RECENT.into(), children: recent_entries(app) });
     }
     for (menu, entries) in &mut out {
-        if let Some(r) = reference().iter().find(|r| r.label == menu) {
+        let reference = if menu == "Parametric" {
+            reference().iter().find(|r| r.label == "Tools").and_then(|tools| tools.children.iter().find(|r| r.label == "Parametric"))
+        } else {
+            reference().iter().find(|r| r.label == menu)
+        };
+        if let Some(r) = reference {
             order(entries, &r.children);
         }
     }
@@ -836,31 +862,44 @@ pub(crate) fn entry_ui(ui: &mut egui::Ui, e: &Entry, clicked: &mut Option<String
     }
 }
 
+fn menu_items(app: &mut CadApp, ui: &mut egui::Ui, name: &str, entries: &[Entry], clicked: &mut Option<String>) {
+    if name == "File" && app.file_providers.enabled() {
+        let resource = ui.menu_button("Open Recent — file provider", |ui| app.file_providers.recent_ui(ui)).inner.flatten();
+        if let Some(resource) = resource
+            && app.run(PROVIDER_RECENT_OPEN, json!({"resource":resource})).is_ok()
+        {
+            ui.close();
+        }
+    }
+    for entry in entries {
+        entry_ui(ui, entry, clicked);
+    }
+}
+
 pub fn menu_bar(app: &mut CadApp, ui: &mut egui::Ui) {
     let t = crate::theme::Tokens::get();
     let tree = tree(app);
+    let compact = app.ui.workspace_mode == crate::classic::Mode::Classic2014 && ui.available_width() < 710.0;
     let mut clicked = None;
     egui::Panel::top("cc_menubar").exact_size(22.0).frame(egui::Frame::NONE.fill(t.chrome_dark).inner_margin(egui::Margin::symmetric(6, 0))).show(
         ui,
         |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
+                if compact {
+                    // A phone can reach every top-level menu without depending on horizontal
+                    // panning, a back gesture, or a button that lies beyond the viewport.
+                    ui.menu_button(crate::i18n::t("Classic Menus"), |ui| {
+                        for (name, entries) in &tree {
+                            ui.menu_button(crate::i18n::menu(name), |ui| menu_items(app, ui, name, entries, &mut clicked));
+                        }
+                    });
+                    return;
+                }
                 // Titles first, so a hovered title can take over before any menu is drawn.
                 let titles: Vec<egui::Response> = tree.iter().map(|(name, _)| ui.add(egui::Button::new(crate::i18n::menu(name)))).collect();
                 switch_on_hover(ui.ctx(), &titles);
-                for ((menu, entries), title) in tree.iter().zip(&titles) {
-                    egui::Popup::menu(title).show(|ui| {
-                        if menu == "File" && app.file_providers.enabled() {
-                            let resource = ui.menu_button("Open Recent — file provider", |ui| app.file_providers.recent_ui(ui)).inner.flatten();
-                            if let Some(resource) = resource
-                                && app.run(PROVIDER_RECENT_OPEN, json!({"resource":resource})).is_ok()
-                            {
-                                ui.close();
-                            }
-                        }
-                        for e in entries {
-                            entry_ui(ui, e, &mut clicked);
-                        }
-                    });
+                for ((name, entries), title) in tree.iter().zip(&titles) {
+                    egui::Popup::menu(title).show(|ui| menu_items(app, ui, name, entries, &mut clicked));
                 }
             });
         },

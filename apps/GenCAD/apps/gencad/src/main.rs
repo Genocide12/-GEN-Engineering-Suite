@@ -735,6 +735,8 @@ fn main() -> eframe::Result {
             }
             if let Some(ui) = restored {
                 app.ui = ui;
+            } else if workspace_error.is_none() {
+                app.set_workspace_mode(gencad_ui_egui::classic::Mode::Classic2014);
             }
             app.set_system_cursor_default(vars.system_cursor == Switch::On);
             // Native Wayland answers a clipboard request asynchronously; every other backend in the
@@ -769,10 +771,7 @@ fn main() -> eframe::Result {
             // Autosave files (SAVEFILEPATH) default to `<settings dir>/autosave`.
             if let Some(dir) = &vars.config_dir {
                 app.enable_autosave(&dir.join("autosave"));
-                // A nightly build is updated by the Launcher, never by the app's own update check.
-                if !is_nightly() {
-                    app.enable_update_check();
-                }
+                // Independent GEN builds do not poll the upstream release channel.
                 // Startup LISP (acad.lsp, acaddoc.lsp) is read from `<settings>/support`; the
                 // folder is made so it is there to put them in.
                 let support = dir.join("support");

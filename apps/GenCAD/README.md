@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.gencad.png" width="128" height="128" alt="GenCAD icon: a drafting set square and compass arc on a blue grid tile">
+  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.gencad.png" width="128" height="128" alt="Independent GEN geometric monogram">
 </p>
 
 <h1 align="center">GenCAD</h1>
@@ -21,7 +12,7 @@
   A fast, open-source CAD workflow: the command line, object snaps, layers,
   dimensions, hatches, blocks and DXF drawings you already know. It runs natively on macOS,
   Windows, Linux and FreeBSD, and in the browser via WebAssembly.<br>
-  <i>By the ArtCraft team.</i>
+  <i>Independent GEN Suite build, based on CADCraft.</i>
 </p>
 
 <p align="center">
@@ -36,26 +27,9 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
-  <a href="https://getartcraft.com/apps/cadcraft"><b>GenCAD on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
-
-<br>
-
-<p align="center">
   <img src="docs/images/ui-apartment.png" alt="GenCAD with an apartment floor plan open: hatched grey walls, blue windows, green door swings, furniture outlines, yellow room names with areas, a yellow room schedule table, a multileader note and cyan dimensions with architectural ticks; Tool Sets on the left, Layers and Properties on the right, the command line at the bottom" width="100%">
   <br><sub><b>Apartment plan</b> (<a href="examples/apartment.dxf">examples/apartment.dxf</a>): walls with pick-point hatching, TrueType MTEXT room labels, a TABLE, a multileader and architectural dimensions — built entirely from GenCAD commands.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, photographers,
-> filmmakers, illustrators, designers, animators, hobbyists, and people who picked up a pencil
-> last week. If you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> ·
@@ -66,7 +40,7 @@
   <a href="#architecture">Architecture</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#the-crafting-apps">The Crafting Apps</a> ·
+  <a href="#classic-2014">Classic 2014</a> ·
   <a href="#license-and-credits">License and credits</a>
 </p>
 
@@ -132,8 +106,8 @@ numbers):
 GenCAD requires Rust 1.95 or later.
 
 ```sh
-git clone https://github.com/storytold/cadcraft
-cd gencad
+git clone https://github.com/Genocide12/-GEN-Engineering-Suite
+cd ./-GEN-Engineering-Suite/apps/GenCAD
 cargo run --release -p gencad -- --sample       # opens the sample drawing
 ```
 
@@ -334,146 +308,38 @@ See [ROADMAP.md](ROADMAP.md) for the stage, measured parity and the estimate of 
 
 ## Downloads
 
-**Download GenCAD** from GitHub: the [latest release](https://github.com/storytold/cadcraft/releases/latest) has every build listed below, and [all releases](https://github.com/storytold/cadcraft/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
+Use the [GEN Suite releases](https://github.com/Genocide12/-GEN-Engineering-Suite/releases) for
+independently verified release builds when available. Builds published by the original upstream
+project are not GenCAD. An Actions artifact is a test build, not a released installer.
 
-> [!WARNING]
-> Download official GenCAD builds from the [storytold/gencad releases](https://github.com/storytold/cadcraft/releases). Verify that the repository owner is `storytold`. Before you run a download, check that its checksum matches the line for that file in the release's `SHA256SUMS.txt`:
->
-> ```sh
-> shasum -a 256 gencad-<ver>-macos-universal.dmg     # macOS (on Linux: sha256sum FILE)
-> Get-FileHash .\gencad-<ver>-windows-x64.msi        # Windows PowerShell
-> ```
+## Classic 2014
 
-### Windows
+On a fresh desktop profile, GenCAD opens in Classic 2014. Existing profiles keep the modern layout
+unless they explicitly choose **Window → Workspace → Classic 2014**. Switch back through
+**Window → Workspace → Modern Workspace**. The two modes save their own palette arrangements; the
+**Reset Workspace** command resets the active palette layout and, in Classic, toolbar visibility.
+Classic keeps the same model/layout tabs, command line, status controls, keyboard bindings, and
+rendering engine as Modern. A custom model background overrides the Classic black default.
 
-| Build | Installer | Portable |
-|---|---|---|
-| x64 (64-bit Intel/AMD) | `gencad-<ver>-windows-x64.msi` | `gencad-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `gencad-<ver>-windows-arm64.msi` | `gencad-<ver>-windows-arm64-portable.zip` |
+The menu follows the upstream registered menu catalog; Parametric becomes a top-level heading.
+The [published classic-menu reference](https://help.autodesk.com/view/ACDLT/2026/ENU/?caas=caas%2Fdocumentation%2FACD%2F2014%2FENU%2Ffiles%2FGUID-BCA14D48-584F-46AF-999C-A53F55F773BE-htm.html) informs the arrangement, not the assets or code.
+Standard, Layers, Properties, Styles and Draw Order are at the top, Draw at left and Modify at right.
+Optional Dimension, Object Snap, Inquiry, Blocks and UCS groups can be enabled in **Classic Toolbars**.
+On a narrow window the full menu collapses into Classic Menus, and the command groups and side rails scroll. The existing dockable Layers,
+Properties and Tool Sets palettes remain available separately. The Classic rails have fixed edges;
+they are not a clone of another application's customizable workspace. The 3D controls remain where
+supported by the Modern editor; this change adds no 3D capability.
 
-For 32-bit Windows, [GenCAD v0.18.0](https://github.com/storytold/cadcraft/releases/tag/v0.18.0)
-was the last release with both an x86 MSI and portable ZIP.
+The build provides a JSON inventory through the `ui.workspace.inventory` UI command. It includes
+registered IDs, aliases, parameter descriptions, Classic categories and toolbar command IDs.
+Explicitly interactive commands without a standard menu are exposed under **Help → Extended
+Commands**. API-only entries that require arguments are categorized but not shown as one-click
+buttons. No original command is removed or remapped by the Classic layout.
 
-Installers and executables are code-signed.
-
-The installer adds GenCAD to the Start menu and asks whether to add a desktop shortcut too (unticked by default). For a silent install with the desktop shortcut: `msiexec /i gencad-<ver>-windows-x64.msi /qn DESKTOPSHORTCUT=1`.
-A silent install is per-user by default; add `ALLUSERS=1`, from an elevated terminal or deployment tool, for an all-users install.
-
-**If the app doesn't open on Windows:** the desktop app initializes only DirectX 12 by default.
-Letting wgpu also create an OpenGL instance can crash some graphics drivers (AMD's
-`atio6axx.dll`) before the window appears, so the app would flash in Task Manager and quit.
-`WGPU_BACKEND` overrides the default for troubleshooting (for example `dx12` or `vulkan`). In
-PowerShell, from the folder containing the executable:
-
-```powershell
-$env:WGPU_BACKEND = "vulkan"
-& .\gencad.exe
-Remove-Item Env:WGPU_BACKEND                     # restore the default for later launches
-```
-
-An explicit `gl` override can bring the driver crash back on affected systems. The macOS, Linux
-and web backend defaults are unchanged.
-
-### macOS
-
-| Build | File | Notes |
-|---|---|---|
-| App, universal (Apple silicon + Intel) | `gencad-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `gencad-cli-<ver>-macos-universal.zip` | Signed and notarized |
-
-### Linux
-
-| Format | x86_64 | aarch64 (ARM64) | Notes |
-|---|---|---|---|
-| AppImage | `gencad-<ver>-linux-x86_64.AppImage` | `gencad-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `gencad-<ver>-linux-x86_64.flatpak` | `gencad-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `gencad-<ver>-linux-x86_64.deb` | `gencad-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `gencad-<ver>-linux-x86_64.rpm` | `gencad-<ver>-linux-aarch64.rpm` | |
-| Arch Linux | `gencad-<ver>-linux-x86_64.pkg.tar.zst` | `gencad-<ver>-linux-aarch64.pkg.tar.zst` | |
-| Tarball | `gencad-<ver>-linux-x86_64.tar.gz` | `gencad-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
-
-RISC-V (riscv64) packages are `gencad-<ver>-linux-riscv64.deb`,
-`gencad-<ver>-linux-riscv64.rpm`, and `gencad-<ver>-linux-riscv64.tar.gz`. They are
-cross-compiled and need glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+).
-
-**Wayland:** on a Wayland desktop the app uses the native Wayland backend, which is sharp at
-fractional scales, works with input methods and accepts files dropped from the file manager. If
-the native backend misbehaves on your desktop, run the app through XWayland instead with
-`GENCAD_X11=1` (this needs the X11 libraries: libX11, libX11-xcb, libXcursor, libXi and
-libxkbcommon-x11):
-
-```sh
-GENCAD_X11=1 gencad
-```
-
-GNOME on Wayland draws no window frames, so there GenCAD's title bar carries the window
-buttons, in GNOME's order. **Options ▸ Display ▸ Use system title bar** shows a basic frame
-instead. `GENCAD_TITLEBAR=app` or `GENCAD_TITLEBAR=system` overrides the detection.
-
-### FreeBSD
-
-Prebuilt FreeBSD archives require FreeBSD 15.1 or later. They are built against
-FreeBSD 15.1-STABLE; older FreeBSD releases are not supported by these binaries.
-
-| Build | File |
-|---|---|
-| x86_64 | `gencad-<ver>-freebsd-x86_64.tar.gz` |
-| aarch64 (ARM64) | `gencad-<ver>-freebsd-aarch64.tar.gz` |
-
-### Web (WebAssembly)
-
-| Build | File | Notes |
-|---|---|---|
-| Static site | `gencad-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
-
-## The Crafting Apps
-
-GenCAD is one of the **Crafting Apps**: free, open-source creative tools from the
-[ArtCraft](https://getartcraft.com/) team, each written from scratch in Rust and each able to
-stand on its own.
-
-| | App | What it's for | Code | Learn more |
-|:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/photocraft) | [Website](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Vector illustration | [GitHub](https://github.com/storytold/vectorcraft) | [Website](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Video editing, color and sound | [GitHub](https://github.com/storytold/filmcraft) | [Website](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Photo library and raw development | [GitHub](https://github.com/storytold/lightcraft) | [Website](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/pdfcraft) | [Website](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/effectcraft) | [Website](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Interface design and prototyping | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Word processing and documents | [GitHub](https://github.com/storytold/wordcraft) | [Website](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Audio recording and editing | [GitHub](https://github.com/storytold/soundcraft) | [Website](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **GenCAD** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D texture painting | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
-| <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
-
-And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video studio for artists who want real control.
-
-<br>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<h3 align="center">Come make things with us</h3>
-
-<p align="center">
-  Our Discord is where artists of every kind hang out: people who paint, shoot, draw, cut film,
-  set type, and people still figuring out what they like to make. Share what you're working on,
-  ask for help, tell us what's broken, or tell us what you wish these tools could do.
-  Whatever your medium and however long you've been at it, you're welcome here.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://getartcraft.com/apps/cadcraft">GenCAD</a>
-</p>
+Новый профиль GenCAD открывается в классической среде. Переключение: **Окно → Рабочая среда →
+Классический 2014 / Современная среда**. Панели рисования и редактирования по бокам, остальные
+панели можно включить через **Классические панели**. Чертёж, команды и сочетания не меняются.
+Обзор состояния сборок GEN находится в [репозитории GEN Suite](../../README.md).
 
 ## License and credits
 
@@ -486,14 +352,7 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 GenCAD's icons, its single-stroke drafting font, its hatch patterns and its linetypes are all
 original work, drawn or defined in code. The sample drawings are generated in code too.
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and GenCAD, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
-
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
-</p>
+The upstream trademark notice is retained for attribution; the upstream brand kit is not included.
+GenCAD is an independent fork, not an official release of its upstream project.
 
 Tool Sets, Layers, and Properties can be regrouped, split, floated within the app window, closed, and reopened. The drawing canvas stays visible and cannot be closed or turned into a tab. Drag a panel header to a target edge or another header. Its context menu offers Float panel, Move to group, and Close panel. Existing panel toggles reopen panels at their saved location; Reset Panel Layout restores the app layout. Floating panels remain inside the current app window.
