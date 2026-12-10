@@ -2283,8 +2283,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -4257,6 +4257,538 @@ dependencies = [
 ]
 
 [[package]]
+name = "genlight"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "craft",
+ "craft-nightly",
+ "craft-update 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "eframe",
+ "egui",
+ "genlight-codecs",
+ "genlight-engine",
+ "genlight-raster",
+ "genlight-sysmem",
+ "genlight-testkit",
+ "genlight-ui-egui",
+ "genlight-wincolor",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "pollster 1.0.1",
+ "raw-window-handle",
+ "rfd",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winit",
+ "winresource",
+ "winsafe",
+ "zbus",
+]
+
+[[package]]
+name = "genlight-catalog"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "crc32fast",
+ "dhat",
+ "genlight-develop",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raw",
+ "genlight-testkit",
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+ "winapi-util",
+]
+
+[[package]]
+name = "genlight-cli"
+version = "0.22.0"
+dependencies = [
+ "dhat",
+ "genlight-codecs",
+ "genlight-denoise",
+ "genlight-engine",
+ "genlight-mcp",
+ "genlight-merge",
+ "genlight-raster",
+ "genlight-sysmem",
+ "genlight-testkit",
+ "genlight-ui-egui",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-codecs"
+version = "0.22.0"
+dependencies = [
+ "bytemuck",
+ "craft-cms 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "craft-gainmap",
+ "craft-gif",
+ "craft-heif",
+ "craft-image-codecs",
+ "craft-jpeg",
+ "craft-jxl",
+ "craft-media",
+ "craft-metadata",
+ "craft-psd",
+ "craft-sniff",
+ "craft-tiff",
+ "craft-video",
+ "dhat",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-raster",
+ "genlight-testkit",
+ "jpeg-encoder 0.7.1",
+ "proptest",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genlight-color"
+version = "0.22.0"
+dependencies = [
+ "craft-color-transform",
+ "genlight-geom",
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "genlight-denoise"
+version = "0.22.0"
+dependencies = [
+ "faer-core",
+ "genlight-denoise-core",
+ "genlight-raster",
+ "miniz_oxide 0.9.1",
+ "proptest",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genlight-denoise-core"
+version = "0.22.0"
+dependencies = [
+ "dhat",
+ "genlight-raster",
+ "miniz_oxide 0.9.1",
+ "proptest",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genlight-develop"
+version = "0.22.0"
+dependencies = [
+ "craft-mime",
+ "genlight-color",
+ "genlight-geom",
+ "miniz_oxide 0.9.1",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-engine"
+version = "0.22.0"
+dependencies = [
+ "ab_glyph",
+ "chrono",
+ "craft-control",
+ "craft-docpath 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "craft-heif",
+ "craft-jxl",
+ "craft-mime",
+ "craft-naming",
+ "craft-pdf 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "craft-plist",
+ "craft-sqlite",
+ "craft-tiff",
+ "craft-zip",
+ "crc32fast",
+ "fs4",
+ "genlight-catalog",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-denoise-core",
+ "genlight-develop",
+ "genlight-faces",
+ "genlight-fetch",
+ "genlight-geocode",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-lensdb",
+ "genlight-merge",
+ "genlight-meta",
+ "genlight-pipeline",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "genlight-segment",
+ "genlight-slideshow",
+ "genlight-testkit",
+ "harfrust 0.13.3",
+ "jiff",
+ "libc",
+ "log",
+ "miniz_oxide 0.9.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "unicode-segmentation",
+ "web-time",
+ "winapi-util",
+]
+
+[[package]]
+name = "genlight-faces"
+version = "0.22.0"
+dependencies = [
+ "genlight-testkit",
+ "matrixmultiply",
+ "ndarray",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genlight-fetch"
+version = "0.22.0"
+dependencies = [
+ "craft-http-url",
+ "log",
+ "rustls",
+ "rustls-rustcrypto",
+ "sha2",
+ "webpki-roots",
+]
+
+[[package]]
+name = "genlight-film"
+version = "0.22.0"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "genlight-geocode"
+version = "0.22.0"
+dependencies = [
+ "craft-zip",
+ "serde",
+]
+
+[[package]]
+name = "genlight-geom"
+version = "0.22.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "genlight-gpu"
+version = "0.22.0"
+dependencies = [
+ "bytemuck",
+ "candle-core",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-develop",
+ "genlight-faces",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-pipeline",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "genlight-segment",
+ "genlight-testkit",
+ "log",
+ "pollster 1.0.1",
+ "wgpu",
+]
+
+[[package]]
+name = "genlight-inpaint"
+version = "0.22.0"
+dependencies = [
+ "craft-develop",
+ "rayon",
+]
+
+[[package]]
+name = "genlight-lensdb"
+version = "0.22.0"
+dependencies = [
+ "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "genlight-develop",
+ "genlight-geom",
+]
+
+[[package]]
+name = "genlight-mcp"
+version = "0.22.0"
+dependencies = [
+ "craft-automation",
+ "craft-control",
+ "craft-mime",
+ "genlight-codecs",
+ "genlight-engine",
+ "genlight-raster",
+ "log",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-merge"
+version = "0.22.0"
+dependencies = [
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "log",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genlight-meta"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "craft-heif",
+ "craft-metadata",
+ "craft-psd",
+ "craft-raw",
+ "craft-tiff",
+ "genlight-geom",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-pipeline"
+version = "0.22.0"
+dependencies = [
+ "craft-cms 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "craft-color",
+ "craft-color-transform",
+ "craft-develop",
+ "craft-develop-model",
+ "craft-geom",
+ "craft-image-codecs",
+ "dhat",
+ "genlight-color",
+ "genlight-develop",
+ "genlight-geom",
+ "genlight-inpaint",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-scenes",
+ "proptest",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-preview"
+version = "0.22.0"
+dependencies = [
+ "craft-image-codecs",
+ "genlight-raster",
+ "log",
+ "siphasher",
+]
+
+[[package]]
+name = "genlight-raster"
+version = "0.22.0"
+dependencies = [
+ "genlight-color",
+ "genlight-geom",
+ "libc",
+ "proptest",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "genlight-raw"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "craft-color",
+ "craft-color-transform",
+ "craft-develop",
+ "craft-image-codecs",
+ "craft-jxl",
+ "craft-raw",
+ "craft-tiff",
+ "dhat",
+ "genlight-color",
+ "genlight-geom",
+ "genlight-meta",
+ "genlight-raster",
+ "genlight-testkit",
+ "jixel",
+ "miniz_oxide 0.9.1",
+ "proptest",
+ "rayon",
+ "serde",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genlight-scenes"
+version = "0.22.0"
+dependencies = [
+ "craft-image-codecs",
+ "genlight-color",
+ "genlight-raster",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "genlight-segment"
+version = "0.22.0"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "genlight-fetch",
+ "genlight-testkit",
+ "log",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genlight-slideshow"
+version = "0.22.0"
+dependencies = [
+ "genlight-raster",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genlight-sysmem"
+version = "0.22.0"
+
+[[package]]
+name = "genlight-testkit"
+version = "0.22.0"
+
+[[package]]
+name = "genlight-ui-egui"
+version = "0.22.0"
+dependencies = [
+ "craft",
+ "craft-update 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "craft-window 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "genlight-catalog",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-denoise",
+ "genlight-develop",
+ "genlight-engine",
+ "genlight-faces",
+ "genlight-geom",
+ "genlight-gpu",
+ "genlight-merge",
+ "genlight-meta",
+ "genlight-pipeline",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-slideshow",
+ "genlight-testkit",
+ "log",
+ "pollster 1.0.1",
+ "serde",
+ "serde_json",
+ "toml",
+ "web-time",
+]
+
+[[package]]
+name = "genlight-web"
+version = "0.22.0"
+dependencies = [
+ "crc32fast",
+ "eframe",
+ "egui",
+ "genlight-codecs",
+ "genlight-color",
+ "genlight-engine",
+ "genlight-preview",
+ "genlight-raster",
+ "genlight-raw",
+ "genlight-ui-egui",
+ "js-sys",
+ "log",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "genlight-wincolor"
+version = "0.22.0"
+dependencies = [
+ "genlight-testkit",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5691,538 +6223,6 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
-]
-
-[[package]]
-name = "genlight"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "craft",
- "craft-nightly",
- "craft-update 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "eframe",
- "egui",
- "genlight-codecs",
- "genlight-engine",
- "genlight-raster",
- "genlight-sysmem",
- "genlight-testkit",
- "genlight-ui-egui",
- "genlight-wincolor",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "pollster 1.0.1",
- "raw-window-handle",
- "rfd",
- "serde_json",
- "thiserror 2.0.21",
- "winit",
- "winresource",
- "winsafe",
- "zbus",
-]
-
-[[package]]
-name = "genlight-catalog"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "crc32fast",
- "dhat",
- "genlight-develop",
- "genlight-geom",
- "genlight-meta",
- "genlight-raw",
- "genlight-testkit",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
- "winapi-util",
-]
-
-[[package]]
-name = "genlight-cli"
-version = "0.22.0"
-dependencies = [
- "dhat",
- "genlight-codecs",
- "genlight-denoise",
- "genlight-engine",
- "genlight-mcp",
- "genlight-merge",
- "genlight-raster",
- "genlight-sysmem",
- "genlight-testkit",
- "genlight-ui-egui",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-codecs"
-version = "0.22.0"
-dependencies = [
- "bytemuck",
- "craft-cms 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "craft-gainmap",
- "craft-gif",
- "craft-heif",
- "craft-image-codecs",
- "craft-jpeg",
- "craft-jxl",
- "craft-media",
- "craft-metadata",
- "craft-psd",
- "craft-sniff",
- "craft-tiff",
- "craft-video",
- "dhat",
- "jpeg-encoder 0.7.1",
- "genlight-color",
- "genlight-geom",
- "genlight-raster",
- "genlight-testkit",
- "proptest",
- "rayon",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genlight-color"
-version = "0.22.0"
-dependencies = [
- "craft-color-transform",
- "genlight-geom",
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "genlight-denoise"
-version = "0.22.0"
-dependencies = [
- "faer-core",
- "genlight-denoise-core",
- "genlight-raster",
- "miniz_oxide 0.9.1",
- "proptest",
- "rayon",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genlight-denoise-core"
-version = "0.22.0"
-dependencies = [
- "dhat",
- "genlight-raster",
- "miniz_oxide 0.9.1",
- "proptest",
- "rayon",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genlight-develop"
-version = "0.22.0"
-dependencies = [
- "craft-mime",
- "genlight-color",
- "genlight-geom",
- "miniz_oxide 0.9.1",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-engine"
-version = "0.22.0"
-dependencies = [
- "ab_glyph",
- "chrono",
- "craft-control",
- "craft-docpath 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "craft-heif",
- "craft-jxl",
- "craft-mime",
- "craft-naming",
- "craft-pdf 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "craft-plist",
- "craft-sqlite",
- "craft-tiff",
- "craft-zip",
- "crc32fast",
- "fs4",
- "harfrust 0.13.3",
- "jiff",
- "libc",
- "genlight-catalog",
- "genlight-codecs",
- "genlight-color",
- "genlight-denoise",
- "genlight-denoise-core",
- "genlight-develop",
- "genlight-faces",
- "genlight-fetch",
- "genlight-geocode",
- "genlight-geom",
- "genlight-gpu",
- "genlight-lensdb",
- "genlight-merge",
- "genlight-meta",
- "genlight-pipeline",
- "genlight-preview",
- "genlight-raster",
- "genlight-raw",
- "genlight-scenes",
- "genlight-segment",
- "genlight-slideshow",
- "genlight-testkit",
- "log",
- "miniz_oxide 0.9.1",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-normalization",
- "unicode-segmentation",
- "web-time",
- "winapi-util",
-]
-
-[[package]]
-name = "genlight-faces"
-version = "0.22.0"
-dependencies = [
- "genlight-testkit",
- "matrixmultiply",
- "ndarray",
- "proptest",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genlight-fetch"
-version = "0.22.0"
-dependencies = [
- "craft-http-url",
- "log",
- "rustls",
- "rustls-rustcrypto",
- "sha2",
- "webpki-roots",
-]
-
-[[package]]
-name = "genlight-film"
-version = "0.22.0"
-dependencies = [
- "libm",
-]
-
-[[package]]
-name = "genlight-geocode"
-version = "0.22.0"
-dependencies = [
- "craft-zip",
- "serde",
-]
-
-[[package]]
-name = "genlight-geom"
-version = "0.22.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "genlight-gpu"
-version = "0.22.0"
-dependencies = [
- "bytemuck",
- "candle-core",
- "genlight-color",
- "genlight-denoise",
- "genlight-develop",
- "genlight-faces",
- "genlight-geom",
- "genlight-gpu",
- "genlight-pipeline",
- "genlight-raster",
- "genlight-raw",
- "genlight-scenes",
- "genlight-segment",
- "genlight-testkit",
- "log",
- "pollster 1.0.1",
- "wgpu",
-]
-
-[[package]]
-name = "genlight-inpaint"
-version = "0.22.0"
-dependencies = [
- "craft-develop",
- "rayon",
-]
-
-[[package]]
-name = "genlight-lensdb"
-version = "0.22.0"
-dependencies = [
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "genlight-develop",
- "genlight-geom",
-]
-
-[[package]]
-name = "genlight-mcp"
-version = "0.22.0"
-dependencies = [
- "craft-automation",
- "craft-control",
- "craft-mime",
- "genlight-codecs",
- "genlight-engine",
- "genlight-raster",
- "log",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-merge"
-version = "0.22.0"
-dependencies = [
- "genlight-codecs",
- "genlight-color",
- "genlight-geom",
- "genlight-meta",
- "genlight-raster",
- "genlight-raw",
- "genlight-scenes",
- "log",
- "rayon",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genlight-meta"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "craft-heif",
- "craft-metadata",
- "craft-psd",
- "craft-raw",
- "craft-tiff",
- "genlight-geom",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-pipeline"
-version = "0.22.0"
-dependencies = [
- "craft-cms 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "craft-color",
- "craft-color-transform",
- "craft-develop",
- "craft-develop-model",
- "craft-geom",
- "craft-image-codecs",
- "dhat",
- "genlight-color",
- "genlight-develop",
- "genlight-geom",
- "genlight-inpaint",
- "genlight-raster",
- "genlight-raw",
- "genlight-scenes",
- "proptest",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-preview"
-version = "0.22.0"
-dependencies = [
- "craft-image-codecs",
- "genlight-raster",
- "log",
- "siphasher",
-]
-
-[[package]]
-name = "genlight-raster"
-version = "0.22.0"
-dependencies = [
- "libc",
- "genlight-color",
- "genlight-geom",
- "proptest",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "genlight-raw"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "craft-color",
- "craft-color-transform",
- "craft-develop",
- "craft-image-codecs",
- "craft-jxl",
- "craft-raw",
- "craft-tiff",
- "dhat",
- "jixel",
- "genlight-color",
- "genlight-geom",
- "genlight-meta",
- "genlight-raster",
- "genlight-testkit",
- "miniz_oxide 0.9.1",
- "proptest",
- "rayon",
- "serde",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genlight-scenes"
-version = "0.22.0"
-dependencies = [
- "craft-image-codecs",
- "genlight-color",
- "genlight-raster",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "genlight-segment"
-version = "0.22.0"
-dependencies = [
- "candle-core",
- "candle-nn",
- "genlight-fetch",
- "genlight-testkit",
- "log",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genlight-slideshow"
-version = "0.22.0"
-dependencies = [
- "genlight-raster",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genlight-sysmem"
-version = "0.22.0"
-
-[[package]]
-name = "genlight-testkit"
-version = "0.22.0"
-
-[[package]]
-name = "genlight-ui-egui"
-version = "0.22.0"
-dependencies = [
- "craft",
- "craft-update 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "craft-window 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b2d2a1e948c43d95aa769d4f0a06fe6b869edc39)",
- "egui",
- "egui_extras",
- "egui_kittest",
- "genlight-catalog",
- "genlight-codecs",
- "genlight-color",
- "genlight-denoise",
- "genlight-develop",
- "genlight-engine",
- "genlight-faces",
- "genlight-geom",
- "genlight-gpu",
- "genlight-merge",
- "genlight-meta",
- "genlight-pipeline",
- "genlight-preview",
- "genlight-raster",
- "genlight-slideshow",
- "genlight-testkit",
- "log",
- "pollster 1.0.1",
- "serde",
- "serde_json",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "genlight-web"
-version = "0.22.0"
-dependencies = [
- "crc32fast",
- "eframe",
- "egui",
- "js-sys",
- "genlight-codecs",
- "genlight-color",
- "genlight-engine",
- "genlight-preview",
- "genlight-raster",
- "genlight-raw",
- "genlight-ui-egui",
- "log",
- "serde",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "genlight-wincolor"
-version = "0.22.0"
-dependencies = [
- "genlight-testkit",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10216,7 +10216,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -10226,14 +10226,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]

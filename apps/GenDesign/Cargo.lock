@@ -1864,8 +1864,8 @@ dependencies = [
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
  "usvg 0.48.1",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -2330,412 +2330,6 @@ name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
-
-[[package]]
-name = "gendesign"
-version = "0.22.0"
-dependencies = [
- "arboard",
- "craft-control",
- "craft-nightly",
- "craft-update",
- "gendesign-engine",
- "gendesign-mcp",
- "gendesign-ui-egui",
- "eframe",
- "egui",
- "fmv-macos-events",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "rfd",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "winit",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "gendesign-cli"
-version = "0.22.0"
-dependencies = [
- "craft-control",
- "craft-file-formats",
- "craft-image-codecs",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-engine",
- "gendesign-format",
- "gendesign-geom",
- "gendesign-mcp",
- "gendesign-pdf",
- "gendesign-render",
- "image",
- "serde_json",
-]
-
-[[package]]
-name = "gendesign-color"
-version = "0.22.0"
-dependencies = [
- "craft-cms",
- "kurbo",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gendesign-compose"
-version = "0.22.0"
-dependencies = [
- "gendesign-color",
- "gendesign-doc",
- "gendesign-fonts",
- "gendesign-geom",
- "fancy-regex",
- "hypher",
- "log",
- "miniz_oxide 0.8.9",
- "proptest",
- "regex",
- "unicode-bidi",
- "unicode-bidi-mirroring",
- "unicode-properties",
- "unicode-script",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gendesign-doc"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "gendesign-color",
- "gendesign-geom",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gendesign-engine"
-version = "0.22.0"
-dependencies = [
- "caseless",
- "craft-atomic",
- "craft-csv",
- "craft-docpath",
- "craft-file-formats",
- "craft-indd",
- "craft-mime",
- "craft-prepress",
- "craft-print",
- "craft-svg",
- "craft-xml",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-epub",
- "gendesign-fonts",
- "gendesign-format",
- "gendesign-geom",
- "gendesign-idml",
- "gendesign-images",
- "gendesign-pdf",
- "gendesign-pptx",
- "gendesign-render",
- "gendesign-textimport",
- "gendesign-tools",
- "hayro-cmap",
- "hayro-interpret",
- "hayro-syntax",
- "kurbo",
- "log",
- "same-file",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "wasm-bindgen-test",
- "zip",
-]
-
-[[package]]
-name = "gendesign-epub"
-version = "0.22.0"
-dependencies = [
- "craft-epub",
- "craft-mime",
- "gendesign-color",
- "gendesign-doc",
- "zip",
-]
-
-[[package]]
-name = "gendesign-fonts"
-version = "0.22.0"
-dependencies = [
- "core-text",
- "harfrust 0.13.3",
- "kurbo",
- "log",
- "skrifa 0.47.0",
- "unicode-bidi",
- "unicode-script",
-]
-
-[[package]]
-name = "gendesign-format"
-version = "0.22.0"
-dependencies = [
- "craft-designcraft-format",
- "gendesign-doc",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "gendesign-geom"
-version = "0.22.0"
-dependencies = [
- "flo_curves",
- "kurbo",
- "proptest",
- "qrcodegen",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gendesign-idml"
-version = "0.22.0"
-dependencies = [
- "craft-file-formats",
- "craft-idml",
- "craft-xml",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-geom",
- "gendesign-images",
- "log",
- "serde_json",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "gendesign-images"
-version = "0.22.0"
-dependencies = [
- "craft-cms",
- "craft-eps",
- "craft-file-formats",
- "craft-image-codecs",
- "craft-jpeg",
- "craft-ps",
- "craft-psd",
- "craft-svg",
- "gendesign-color",
- "gendesign-fonts",
- "flate2",
- "image",
- "log",
- "quick-xml 0.41.0",
- "skrifa 0.47.0",
- "tiff",
-]
-
-[[package]]
-name = "gendesign-mcp"
-version = "0.22.0"
-dependencies = [
- "craft-automation",
- "craft-control",
- "craft-file-formats",
- "craft-mcp-server",
- "gendesign-engine",
- "gendesign-geom",
- "gendesign-render",
- "gendesign-tools",
- "image",
- "log",
- "serde_json",
-]
-
-[[package]]
-name = "gendesign-pdf"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "craft-cms",
- "craft-image-codecs",
- "craft-pdf",
- "craft-prepress",
- "craft-xml",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-fonts",
- "gendesign-geom",
- "gendesign-images",
- "flate2",
- "hayro-cmap",
- "hayro-interpret",
- "image",
- "kurbo",
- "log",
- "skrifa 0.47.0",
- "thiserror 2.0.21",
- "tiff",
-]
-
-[[package]]
-name = "gendesign-pptx"
-version = "0.22.0"
-dependencies = [
- "chrono",
- "craft-image-codecs",
- "craft-opc",
- "craft-pptx",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-fonts",
- "gendesign-geom",
- "gendesign-images",
- "image",
- "quick-xml 0.41.0",
- "skrifa 0.47.0",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "gendesign-render"
-version = "0.22.0"
-dependencies = [
- "bytemuck",
- "craft-image-codecs",
- "craft-pdf",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-fonts",
- "gendesign-geom",
- "gendesign-images",
- "image",
- "log",
- "serde",
- "thiserror 2.0.21",
- "vello_common 0.2.0",
- "vello_cpu 0.2.0",
-]
-
-[[package]]
-name = "gendesign-textimport"
-version = "0.22.0"
-dependencies = [
- "craft-docx",
- "craft-file-formats",
- "craft-idml",
- "craft-rtf",
- "craft-wordmodel",
- "craft-xlsx",
- "gendesign-doc",
- "zip",
-]
-
-[[package]]
-name = "gendesign-tools"
-version = "0.22.0"
-dependencies = [
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-geom",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "gendesign-ui-egui"
-version = "0.22.0"
-dependencies = [
- "craft-automation",
- "craft-behavior",
- "craft-color-ui",
- "craft-control",
- "craft-dialogs",
- "craft-file-formats",
- "craft-host",
- "craft-i18n",
- "craft-keymap",
- "craft-menu",
- "craft-prepress",
- "craft-theme",
- "craft-ui",
- "craft-ui-panels",
- "craft-ui-shell",
- "craft-ui-widgets",
- "craft-update",
- "craft-window",
- "gendesign-color",
- "gendesign-compose",
- "gendesign-doc",
- "gendesign-engine",
- "gendesign-fonts",
- "gendesign-geom",
- "gendesign-idml",
- "gendesign-render",
- "gendesign-textimport",
- "gendesign-tools",
- "egui",
- "egui-wgpu",
- "egui_extras",
- "egui_kittest",
- "log",
- "pollster 1.0.1",
- "raw-window-handle",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "unicode-bidi",
- "web-time",
- "zip",
-]
-
-[[package]]
-name = "gendesign-web"
-version = "0.22.0"
-dependencies = [
- "gendesign-engine",
- "gendesign-format",
- "gendesign-ui-egui",
- "eframe",
- "egui",
- "form_urlencoded",
- "js-sys",
- "log",
- "rfd",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
 
 [[package]]
 name = "dify"
@@ -3637,6 +3231,412 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c13a5f2acc785d8fb6bf6b7ab6bfb0ef5dad4f4d97e8e70bb8e470722312f76f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "gendesign"
+version = "0.22.0"
+dependencies = [
+ "arboard",
+ "craft-control",
+ "craft-nightly",
+ "craft-update",
+ "eframe",
+ "egui",
+ "fmv-macos-events",
+ "gendesign-engine",
+ "gendesign-mcp",
+ "gendesign-ui-egui",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "rfd",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winit",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "gendesign-cli"
+version = "0.22.0"
+dependencies = [
+ "craft-control",
+ "craft-file-formats",
+ "craft-image-codecs",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-engine",
+ "gendesign-format",
+ "gendesign-geom",
+ "gendesign-mcp",
+ "gendesign-pdf",
+ "gendesign-render",
+ "image",
+ "serde_json",
+]
+
+[[package]]
+name = "gendesign-color"
+version = "0.22.0"
+dependencies = [
+ "craft-cms",
+ "kurbo",
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gendesign-compose"
+version = "0.22.0"
+dependencies = [
+ "fancy-regex",
+ "gendesign-color",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "hypher",
+ "log",
+ "miniz_oxide 0.8.9",
+ "proptest",
+ "regex",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
+ "unicode-properties",
+ "unicode-script",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "gendesign-doc"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "gendesign-color",
+ "gendesign-geom",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gendesign-engine"
+version = "0.22.0"
+dependencies = [
+ "caseless",
+ "craft-atomic",
+ "craft-csv",
+ "craft-docpath",
+ "craft-file-formats",
+ "craft-indd",
+ "craft-mime",
+ "craft-prepress",
+ "craft-print",
+ "craft-svg",
+ "craft-xml",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-epub",
+ "gendesign-fonts",
+ "gendesign-format",
+ "gendesign-geom",
+ "gendesign-idml",
+ "gendesign-images",
+ "gendesign-pdf",
+ "gendesign-pptx",
+ "gendesign-render",
+ "gendesign-textimport",
+ "gendesign-tools",
+ "hayro-cmap",
+ "hayro-interpret",
+ "hayro-syntax",
+ "kurbo",
+ "log",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+ "wasm-bindgen-test",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-epub"
+version = "0.22.0"
+dependencies = [
+ "craft-epub",
+ "craft-mime",
+ "gendesign-color",
+ "gendesign-doc",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-fonts"
+version = "0.22.0"
+dependencies = [
+ "core-text",
+ "harfrust 0.13.3",
+ "kurbo",
+ "log",
+ "skrifa 0.47.0",
+ "unicode-bidi",
+ "unicode-script",
+]
+
+[[package]]
+name = "gendesign-format"
+version = "0.22.0"
+dependencies = [
+ "craft-designcraft-format",
+ "gendesign-doc",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-geom"
+version = "0.22.0"
+dependencies = [
+ "flo_curves",
+ "kurbo",
+ "proptest",
+ "qrcodegen",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gendesign-idml"
+version = "0.22.0"
+dependencies = [
+ "craft-file-formats",
+ "craft-idml",
+ "craft-xml",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-geom",
+ "gendesign-images",
+ "log",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-images"
+version = "0.22.0"
+dependencies = [
+ "craft-cms",
+ "craft-eps",
+ "craft-file-formats",
+ "craft-image-codecs",
+ "craft-jpeg",
+ "craft-ps",
+ "craft-psd",
+ "craft-svg",
+ "flate2",
+ "gendesign-color",
+ "gendesign-fonts",
+ "image",
+ "log",
+ "quick-xml 0.41.0",
+ "skrifa 0.47.0",
+ "tiff",
+]
+
+[[package]]
+name = "gendesign-mcp"
+version = "0.22.0"
+dependencies = [
+ "craft-automation",
+ "craft-control",
+ "craft-file-formats",
+ "craft-mcp-server",
+ "gendesign-engine",
+ "gendesign-geom",
+ "gendesign-render",
+ "gendesign-tools",
+ "image",
+ "log",
+ "serde_json",
+]
+
+[[package]]
+name = "gendesign-pdf"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "craft-cms",
+ "craft-image-codecs",
+ "craft-pdf",
+ "craft-prepress",
+ "craft-xml",
+ "flate2",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
+ "hayro-cmap",
+ "hayro-interpret",
+ "image",
+ "kurbo",
+ "log",
+ "skrifa 0.47.0",
+ "thiserror 2.0.21",
+ "tiff",
+]
+
+[[package]]
+name = "gendesign-pptx"
+version = "0.22.0"
+dependencies = [
+ "chrono",
+ "craft-image-codecs",
+ "craft-opc",
+ "craft-pptx",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
+ "image",
+ "quick-xml 0.41.0",
+ "skrifa 0.47.0",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-render"
+version = "0.22.0"
+dependencies = [
+ "bytemuck",
+ "craft-image-codecs",
+ "craft-pdf",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-images",
+ "image",
+ "log",
+ "serde",
+ "thiserror 2.0.21",
+ "vello_common 0.2.0",
+ "vello_cpu 0.2.0",
+]
+
+[[package]]
+name = "gendesign-textimport"
+version = "0.22.0"
+dependencies = [
+ "craft-docx",
+ "craft-file-formats",
+ "craft-idml",
+ "craft-rtf",
+ "craft-wordmodel",
+ "craft-xlsx",
+ "gendesign-doc",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-tools"
+version = "0.22.0"
+dependencies = [
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-geom",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gendesign-ui-egui"
+version = "0.22.0"
+dependencies = [
+ "craft-automation",
+ "craft-behavior",
+ "craft-color-ui",
+ "craft-control",
+ "craft-dialogs",
+ "craft-file-formats",
+ "craft-host",
+ "craft-i18n",
+ "craft-keymap",
+ "craft-menu",
+ "craft-prepress",
+ "craft-theme",
+ "craft-ui",
+ "craft-ui-panels",
+ "craft-ui-shell",
+ "craft-ui-widgets",
+ "craft-update",
+ "craft-window",
+ "egui",
+ "egui-wgpu",
+ "egui_extras",
+ "egui_kittest",
+ "gendesign-color",
+ "gendesign-compose",
+ "gendesign-doc",
+ "gendesign-engine",
+ "gendesign-fonts",
+ "gendesign-geom",
+ "gendesign-idml",
+ "gendesign-render",
+ "gendesign-textimport",
+ "gendesign-tools",
+ "log",
+ "pollster 1.0.1",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "unicode-bidi",
+ "web-time",
+ "zip",
+]
+
+[[package]]
+name = "gendesign-web"
+version = "0.22.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "form_urlencoded",
+ "gendesign-engine",
+ "gendesign-format",
+ "gendesign-ui-egui",
+ "js-sys",
+ "log",
+ "rfd",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -8457,7 +8457,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8467,14 +8467,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]

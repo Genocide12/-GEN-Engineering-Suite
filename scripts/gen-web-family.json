@@ -1,0 +1,262 @@
+{
+  "GenPhoto": {
+    "mode": "trunk",
+    "entry": "apps/genphoto-web",
+    "rust": "1.100.0",
+    "canvas": "#genphoto_canvas",
+    "loading": "#genphoto_loading",
+    "notes": "Full editor. The web-boot target is not the editor.",
+    "legacyEntry": "apps/photocraft-web",
+    "legacyCanvas": "#photocraft_canvas",
+    "legacyLoading": "#photocraft_loading",
+    "legal": {
+      "LICENSE-MIT": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "1c7f55355e7d821f9ae1071639d6d58f57480d65128715d409f0da79acff6d64"
+    }
+  },
+  "GenVector": {
+    "mode": "trunk",
+    "entry": "apps/genvector-web",
+    "rust": "1.100.0",
+    "canvas": "#genvector_canvas",
+    "loading": "#genvector_loading",
+    "notes": "Keep the plug-in worker and its WASM beside the editor.",
+    "legacyEntry": "apps/vectorcraft-web",
+    "legacyCanvas": "#vectorcraft_canvas",
+    "legacyLoading": "#vectorcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "8b6025dc4b707e0fb08b9c2054096f1be3ae61529399aa2c348dec676562dc71",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "de6fff4a0bcf223b7055095a19fd76d3d99e9eda5c88c59fea5faeb92916dd5a"
+    }
+  },
+  "GenFilm": {
+    "mode": "xtask",
+    "entry": "apps/genfilm-web/web/index.html",
+    "package": "genfilm-web",
+    "rust": "1.100.0",
+    "output": "web/dist",
+    "canvas": "#genfilm_canvas",
+    "loading": "#loading",
+    "notes": "Browser codec and GPU capabilities differ from native. Validate hosting headers and import/export separately.",
+    "legacyEntry": "apps/filmcraft-web/web/index.html",
+    "legacyCanvas": "#filmcraft_canvas",
+    "legacyLoading": "#loading",
+    "legacyPackage": "filmcraft-web",
+    "legal": {
+      "LICENSE-MIT": "d2d8416f0883694c23b473e26372506e9e11f5f41b55a92b7388dab921d9a207",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "2934862f76e288c072dc0e235efc318e5518cbac612a0bbfbf30b5347dee47bc"
+    }
+  },
+  "GenLight": {
+    "mode": "xtask",
+    "entry": "apps/genlight-web/index.html",
+    "package": "genlight-web",
+    "profile": "web",
+    "rust": "1.100.0",
+    "output": "web-site",
+    "canvas": "#genlight_canvas",
+    "loading": "#genlight_loading",
+    "notes": "Worker and storage need HTTP(S); optional licensed extra fonts are not injected by this workflow.",
+    "legacyEntry": "apps/lightcraft-web/index.html",
+    "legacyCanvas": "#lightcraft_canvas",
+    "legacyLoading": "#lightcraft_loading",
+    "legacyPackage": "lightcraft-web",
+    "legal": {
+      "LICENSE-MIT": "1470a5d44a88a9d385d9530763ea411ca199670d07f561a61d54256323972b92",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "a73e743f1bcd2cba4f6b416e7cc782d3061d94bcf4aa517143006cfdaa0d8f14"
+    }
+  },
+  "GenPDF": {
+    "mode": "trunk",
+    "entry": "apps/genpdf-web",
+    "rust": "1.100.0",
+    "canvas": "#genpdf",
+    "notes": "Includes the OCR worker. OCR language resources and complete desktop parity are not assumed.",
+    "legacyEntry": "apps/pdfcraft-web",
+    "legacyCanvas": "#pdfcraft",
+    "legacyLoading": null,
+    "legal": {
+      "LICENSE-MIT": "cd7032ea33b71427f188e34ffb4aee9d6868a57fd196037c5c8b2be03a2a0352",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "c0cd7347f4c596dc01ac7fdc4aca323b6ba97385eb399bc5dd40e460bacf247d"
+    }
+  },
+  "GenEffect": {
+    "mode": "xtask",
+    "entry": "apps/geneffect-web/web/index.html",
+    "package": "geneffect-web",
+    "rust": "1.100.0",
+    "output": "web/dist",
+    "canvas": "#geneffect_canvas",
+    "loading": "#loading",
+    "notes": "Retain generated workers, subpath install assets and the app service worker; validate codec/GPU behavior separately.",
+    "legacyEntry": "apps/effectcraft-web/web/index.html",
+    "legacyCanvas": "#effectcraft_canvas",
+    "legacyLoading": "#loading",
+    "legacyPackage": "effectcraft-web",
+    "legal": {
+      "LICENSE-MIT": "2da01426cc958cdac55d837acf12ea2966c5b022897be58fca2f09bcc749a563",
+      "LICENSE-APACHE": "eb3d7b5485466acbd81f2b496f595ab637d2792e268206b27d99e793bdb67549",
+      "NOTICE": "08a0405cfdf8864c1829f0e678370a6d6fdf5c38d5844bdfc7cfdf615a4a3341"
+    }
+  },
+  "GenDesign": {
+    "mode": "trunk",
+    "entry": "apps/gendesign-web",
+    "rust": "1.100.0",
+    "canvas": "#gendesign_canvas",
+    "loading": "#gendesign_loading",
+    "legacyEntry": "apps/designcraft-web",
+    "legacyCanvas": "#designcraft_canvas",
+    "legacyLoading": "#designcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "d543d31e3120c64b70abc77cfadcbdc2249c78de1c8efa2e3d62540bb79de816",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "14c52cc542aaa05e644725502cb5575e1e43653813ea13d8d5b879fcb9c177fb"
+    }
+  },
+  "GenFig": {
+    "mode": "trunk",
+    "entry": "apps/genfig-web",
+    "rust": "1.100.0",
+    "canvas": "#genfig_canvas",
+    "loading": "#genfig_loading",
+    "notes": "Retain upstream WASM target feature selections; backend-backed features are outside this smoke check.",
+    "legacyEntry": "apps/figcraft-web",
+    "legacyCanvas": "#figcraft_canvas",
+    "legacyLoading": "#figcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "360c12b61568ef50808e731c98ae84110ea6f674dc34ac1ecb05d7abb9a6079a",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "8428a6db3f631b4fd4fbcf8c78e3d92095cefe7e741e6783865c65a940d85cb1"
+    }
+  },
+  "GenWord": {
+    "mode": "trunk",
+    "entry": "apps/genword-web",
+    "rust": "1.100.0",
+    "canvas": "#genword_canvas",
+    "loading": "#genword_loading",
+    "legacyEntry": "apps/wordcraft-web",
+    "legacyCanvas": "#wordcraft_canvas",
+    "legacyLoading": "#wordcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "fc257de83c44ae49e4aad1cf777b886794be3ac9c8d00c010ef55935d5bbeba5",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "b61ba32c5932f0ddd744ba0d93efb6e4b7045e257a9ebc2c8bc741f89a2c4958"
+    }
+  },
+  "GenSound": {
+    "mode": "trunk",
+    "entry": "apps/gensound-web",
+    "rust": "1.100.0",
+    "canvas": "#gensound_canvas",
+    "loading": "#gensound_loading",
+    "notes": "Playback may require explicit user input on mobile; this does not verify playback.",
+    "legacyEntry": "apps/soundcraft-web",
+    "legacyCanvas": "#soundcraft_canvas",
+    "legacyLoading": "#soundcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "6aff3a3f0d8eb4c2d4fca151a00cdf26d8ff3020889402a453381a12dba3381e",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "c63606774461e0513655ebaad4896e31a5199c22916fe2690540954f0ff3cbaf"
+    }
+  },
+  "GenDeck": {
+    "mode": "trunk",
+    "entry": "apps/gendeck-web",
+    "rust": "1.95.0",
+    "canvas": "#gendeck_canvas",
+    "loading": "#gendeck_loading",
+    "notes": "Real presentation editor, not a document preview.",
+    "legacyEntry": "apps/deckcraft-web",
+    "legacyCanvas": "#deckcraft_canvas",
+    "legacyLoading": "#deckcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "90e96fef569474cd526350e716e4b05dd32f179ca96d39d61e6b928485e35406",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "9d534a3f61afee6f3469b54c2da28411337599cc2eddf1bb5f268f7824cb99b3"
+    }
+  },
+  "GenGrid": {
+    "mode": "trunk",
+    "entry": "apps/gengrid-web",
+    "rust": "1.100.0",
+    "canvas": "#gengrid_canvas",
+    "loading": "#gengrid_loading",
+    "legacyEntry": "apps/gridcraft-web",
+    "legacyCanvas": "#gridcraft_canvas",
+    "legacyLoading": "#gridcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "a87109bbb1ad43ca3920a5d7ff3806863b7e8470a73f4ded97a1447ac93333f5",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "646aa1de1fab560377bc9209d8166aeff823dca4a7b1e0870979d51821aa605a"
+    }
+  },
+  "GenTexture": {
+    "mode": "trunk",
+    "entry": "apps/gentexture-web",
+    "rust": "1.100.0",
+    "canvas": "#gentexture_canvas",
+    "loading": "#gentexture_loading",
+    "notes": "Validate the actual GPU path and texture exports separately.",
+    "legacyEntry": "apps/texturecraft-web",
+    "legacyCanvas": "#texturecraft_canvas",
+    "legacyLoading": "#texturecraft_loading",
+    "legal": {
+      "LICENSE-MIT": "ee3cfa402cc45316f4c5710a40212db89b9e1d7a85d267d9c55300dd3725c9bb",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "2b15f16ae7a6eda32a82910a58a9868d57295a0905bbebb31b9156860898182a"
+    }
+  },
+  "GenAnything": {
+    "mode": "trunk",
+    "entry": "apps/genanything-web",
+    "rust": "1.100.0",
+    "canvas": "#genanything_canvas",
+    "loading": "#genanything_loading",
+    "notes": "Browser entry is a file viewer. Native engineering and system operations are not web features by implication.",
+    "legacyEntry": "apps/craft-anything-web",
+    "legacyCanvas": "#craft_anything_canvas",
+    "legacyLoading": "#craft_anything_loading",
+    "legal": {
+      "LICENSE-MIT": "777b5f0c65bd9c289cb234e32857b594745d5c76d613034870aa05bd00d32622",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "408ce7d8eccc892f456ff35cde631686347e4c21e44a46242c71a05a361b1719"
+    }
+  },
+  "GenSolid": {
+    "mode": "blocked",
+    "builder": "trunk",
+    "entry": "apps/gensolid-web",
+    "rust": "1.99.1",
+    "canvas": "#gensolid_canvas",
+    "loading": "#gensolid_loading",
+    "notes": "True browser source exists, but build-critical artwork replacements and redistribution review must be complete before unblocking.",
+    "legacyEntry": "apps/solidcraft-web",
+    "legacyCanvas": "#solidcraft_canvas",
+    "legacyLoading": "#solidcraft_loading",
+    "legal": {
+      "LICENSE-MIT": "1a26c1e94401d5d221896c74dd1c58d227edc64516da95aaac6f675567c8af63",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "ae5dd323836a3a0f5bcad42ad0ad54525c0e1570bfb94c800726c12730aef288"
+    }
+  },
+  "GenArt": {
+    "mode": "native",
+    "entry": "frontend/apps/genart/app/index.html",
+    "notes": "Vite compiles the desktop UI (npm ci in frontend; npm run build --workspace apps/genart), not its Tauri commands, local runtime, auth or provider services. No standalone static equivalent.",
+    "legacyEntry": "frontend/apps/artcraft/app/index.html",
+    "legacyCanvas": null,
+    "legacyLoading": null,
+    "legal": {
+      "LICENSE-MIT": "8ce608753585920ec5b61e8f324b0b205ca345e663a92850f4ef0b4240c3f49c",
+      "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "NOTICE": "e5ec7338a51e1def489b2ac594c8d76ca94c34ea8921220376a64c8a6519d102"
+    }
+  }
+}

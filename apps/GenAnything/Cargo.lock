@@ -1352,345 +1352,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "genanything"
-version = "0.7.0"
-dependencies = [
- "genanything-ai",
- "genanything-engine",
- "genanything-platform",
- "genanything-setup",
- "genanything-ui-egui",
- "craft-nightly",
- "eframe",
- "log",
- "rfd",
- "tempfile",
- "winresource",
-]
-
-[[package]]
-name = "genanything-ai"
-version = "0.7.0"
-dependencies = [
- "base64 0.22.1",
- "genanything-engine",
- "genanything-engines",
- "genanything-evidence",
- "genanything-formats",
- "genanything-platform",
- "genanything-testkit",
- "dirs 6.0.0",
- "icu_locale_core",
- "keyring",
- "log",
- "regex",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "toml 0.9.12+spec-1.1.0",
- "ureq",
- "yaml-rust2",
-]
-
-[[package]]
-name = "genanything-analysis"
-version = "0.7.0"
-dependencies = [
- "genanything-disasm",
- "genanything-evidence",
- "genanything-formats",
- "genanything-js",
- "genanything-testkit",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genanything-cli"
-version = "0.7.0"
-dependencies = [
- "clap",
- "genanything-ai",
- "genanything-engine",
- "genanything-engines",
- "genanything-evidence",
- "genanything-mcp",
- "genanything-platform",
- "genanything-setup",
- "ctrlc",
- "log",
- "serde",
- "serde_json",
- "tempfile",
- "winresource",
-]
-
-[[package]]
-name = "genanything-disasm"
-version = "0.7.0"
-dependencies = [
- "genanything-formats",
- "genanything-testkit",
- "iced-x86",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wasmparser 0.261.0",
- "yaxpeax-arch",
- "yaxpeax-arm",
-]
-
-[[package]]
-name = "genanything-engine"
-version = "0.7.0"
-dependencies = [
- "base64 0.22.1",
- "bitflags 2.13.2",
- "genanything-analysis",
- "genanything-disasm",
- "genanything-engines",
- "genanything-evidence",
- "genanything-formats",
- "genanything-js",
- "genanything-platform",
- "genanything-testkit",
- "craft-image-codecs",
- "craft-sniff",
- "dirs 6.0.0",
- "hex",
- "image",
- "log",
- "png 0.17.16",
- "regex",
- "schemars",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "genanything-engines"
-version = "0.7.0"
-dependencies = [
- "base64 0.22.1",
- "genanything-evidence",
- "genanything-formats",
- "genanything-platform",
- "genanything-testkit",
- "hex",
- "log",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "toml 0.9.12+spec-1.1.0",
- "ureq",
- "wasmtime",
- "winreg 0.55.0",
-]
-
-[[package]]
-name = "genanything-evidence"
-version = "0.7.0"
-dependencies = [
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genanything-formats"
-version = "0.7.0"
-dependencies = [
- "bzip2-rs",
- "craft-android-res",
- "genanything-testkit",
- "craft-dds",
- "craft-dex",
- "craft-elf",
- "craft-evm",
- "craft-har",
- "craft-java-class",
- "craft-jsonc",
- "craft-macho",
- "craft-mime",
- "craft-pcap",
- "craft-pe",
- "craft-pkcs7",
- "craft-plist",
- "craft-sourcemap",
- "craft-sqlite",
- "craft-tar",
- "craft-wasm",
- "craft-zip",
- "lzma-rs",
- "miniz_oxide 0.8.9",
- "object 0.36.7",
- "p256 0.13.2",
- "p384 0.13.1",
- "rsa 0.9.10",
- "rustc-demangle",
- "ruzstd",
- "semver",
- "serde",
- "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "texture2ddecoder",
- "thiserror 2.0.21",
- "wasmparser 0.261.0",
- "wasmprinter 0.261.0",
-]
-
-[[package]]
-name = "genanything-js"
-version = "0.7.0"
-dependencies = [
- "genanything-formats",
- "genanything-testkit",
- "hex",
- "oxc_allocator",
- "oxc_ast",
- "oxc_ast_visit",
- "oxc_codegen",
- "oxc_parser",
- "oxc_semantic",
- "oxc_span",
- "oxc_syntax",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genanything-mcp"
-version = "0.7.0"
-dependencies = [
- "genanything-engine",
- "genanything-evidence",
- "genanything-platform",
- "craft-jsonrpc",
- "craft-mcp-server",
- "log",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "genanything-platform"
-version = "0.7.0"
-dependencies = [
- "base64 0.22.1",
- "genanything-evidence",
- "hex",
- "log",
- "nix 0.31.3",
- "objc2-app-kit 0.3.2",
- "objc2-core-graphics",
- "portable-pty",
- "process-wrap",
- "reflink-copy",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "vt100",
- "windows",
- "x11rb",
- "xcap",
-]
-
-[[package]]
-name = "genanything-setup"
-version = "0.7.0"
-dependencies = [
- "genanything-engine",
- "genanything-engines",
- "genanything-evidence",
- "genanything-formats",
- "genanything-platform",
- "log",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "toml 0.9.12+spec-1.1.0",
- "toml_edit",
- "yaml-rust2",
-]
-
-[[package]]
-name = "genanything-testkit"
-version = "0.7.0"
-dependencies = [
- "miniz_oxide 0.8.9",
- "p256 0.13.2",
- "rand 0.8.8",
- "rsa 0.9.10",
- "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "genanything-ui-egui"
-version = "0.7.0"
-dependencies = [
- "arboard",
- "genanything-ai",
- "genanything-engine",
- "genanything-engines",
- "genanything-platform",
- "genanything-setup",
- "genanything-testkit",
- "craft-ui",
- "craft-update",
- "eframe",
- "egui",
- "egui_extras",
- "egui_kittest",
- "log",
- "muda",
- "pollster 0.4.0",
- "rfd",
- "serde",
- "serde_json",
- "sys-locale",
- "tempfile",
-]
-
-[[package]]
-name = "genanything-web"
-version = "0.7.0"
-dependencies = [
- "genanything-analysis",
- "genanything-evidence",
- "genanything-formats",
- "eframe",
- "egui",
- "log",
- "rfd",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
 name = "craft-appkit"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=32764922248316a8888aa68721cda80c368d505b#32764922248316a8888aa68721cda80c368d505b"
@@ -2140,8 +1801,8 @@ dependencies = [
  "roxmltree 0.21.2",
  "thiserror 2.0.21",
  "usvg 0.48.1",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -3860,6 +3521,345 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c13a5f2acc785d8fb6bf6b7ab6bfb0ef5dad4f4d97e8e70bb8e470722312f76f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "genanything"
+version = "0.7.0"
+dependencies = [
+ "craft-nightly",
+ "eframe",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-platform",
+ "genanything-setup",
+ "genanything-ui-egui",
+ "log",
+ "rfd",
+ "tempfile",
+ "winresource",
+]
+
+[[package]]
+name = "genanything-ai"
+version = "0.7.0"
+dependencies = [
+ "base64 0.22.1",
+ "dirs 6.0.0",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
+ "genanything-testkit",
+ "icu_locale_core",
+ "keyring",
+ "log",
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "ureq",
+ "yaml-rust2",
+]
+
+[[package]]
+name = "genanything-analysis"
+version = "0.7.0"
+dependencies = [
+ "genanything-disasm",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-js",
+ "genanything-testkit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genanything-cli"
+version = "0.7.0"
+dependencies = [
+ "clap",
+ "ctrlc",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-mcp",
+ "genanything-platform",
+ "genanything-setup",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "winresource",
+]
+
+[[package]]
+name = "genanything-disasm"
+version = "0.7.0"
+dependencies = [
+ "genanything-formats",
+ "genanything-testkit",
+ "iced-x86",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasmparser 0.261.0",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "genanything-engine"
+version = "0.7.0"
+dependencies = [
+ "base64 0.22.1",
+ "bitflags 2.13.2",
+ "craft-image-codecs",
+ "craft-sniff",
+ "dirs 6.0.0",
+ "genanything-analysis",
+ "genanything-disasm",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-js",
+ "genanything-platform",
+ "genanything-testkit",
+ "hex",
+ "image",
+ "log",
+ "png 0.17.16",
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "genanything-engines"
+version = "0.7.0"
+dependencies = [
+ "base64 0.22.1",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
+ "genanything-testkit",
+ "hex",
+ "log",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 0.9.12+spec-1.1.0",
+ "ureq",
+ "wasmtime",
+ "winreg 0.55.0",
+]
+
+[[package]]
+name = "genanything-evidence"
+version = "0.7.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genanything-formats"
+version = "0.7.0"
+dependencies = [
+ "bzip2-rs",
+ "craft-android-res",
+ "craft-dds",
+ "craft-dex",
+ "craft-elf",
+ "craft-evm",
+ "craft-har",
+ "craft-java-class",
+ "craft-jsonc",
+ "craft-macho",
+ "craft-mime",
+ "craft-pcap",
+ "craft-pe",
+ "craft-pkcs7",
+ "craft-plist",
+ "craft-sourcemap",
+ "craft-sqlite",
+ "craft-tar",
+ "craft-wasm",
+ "craft-zip",
+ "genanything-testkit",
+ "lzma-rs",
+ "miniz_oxide 0.8.9",
+ "object 0.36.7",
+ "p256 0.13.2",
+ "p384 0.13.1",
+ "rsa 0.9.10",
+ "rustc-demangle",
+ "ruzstd",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "texture2ddecoder",
+ "thiserror 2.0.21",
+ "wasmparser 0.261.0",
+ "wasmprinter 0.261.0",
+]
+
+[[package]]
+name = "genanything-js"
+version = "0.7.0"
+dependencies = [
+ "genanything-formats",
+ "genanything-testkit",
+ "hex",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_codegen",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genanything-mcp"
+version = "0.7.0"
+dependencies = [
+ "craft-jsonrpc",
+ "craft-mcp-server",
+ "genanything-engine",
+ "genanything-evidence",
+ "genanything-platform",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "genanything-platform"
+version = "0.7.0"
+dependencies = [
+ "base64 0.22.1",
+ "genanything-evidence",
+ "hex",
+ "log",
+ "nix 0.31.3",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-graphics",
+ "portable-pty",
+ "process-wrap",
+ "reflink-copy",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "vt100",
+ "windows",
+ "x11rb",
+ "xcap",
+]
+
+[[package]]
+name = "genanything-setup"
+version = "0.7.0"
+dependencies = [
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-evidence",
+ "genanything-formats",
+ "genanything-platform",
+ "log",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+ "toml_edit",
+ "yaml-rust2",
+]
+
+[[package]]
+name = "genanything-testkit"
+version = "0.7.0"
+dependencies = [
+ "miniz_oxide 0.8.9",
+ "p256 0.13.2",
+ "rand 0.8.8",
+ "rsa 0.9.10",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "genanything-ui-egui"
+version = "0.7.0"
+dependencies = [
+ "arboard",
+ "craft-ui",
+ "craft-update",
+ "eframe",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "genanything-ai",
+ "genanything-engine",
+ "genanything-engines",
+ "genanything-platform",
+ "genanything-setup",
+ "genanything-testkit",
+ "log",
+ "muda",
+ "pollster 0.4.0",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tempfile",
+]
+
+[[package]]
+name = "genanything-web"
+version = "0.7.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "genanything-analysis",
+ "genanything-evidence",
+ "genanything-formats",
+ "log",
+ "rfd",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -8858,7 +8858,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8868,14 +8868,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo 0.13.1",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]

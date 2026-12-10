@@ -1909,8 +1909,8 @@ dependencies = [
  "roxmltree",
  "thiserror 2.0.21",
  "usvg",
- "genvector-geom",
- "genvector-pathops",
+ "vectorcraft-geom",
+ "vectorcraft-pathops",
 ]
 
 [[package]]
@@ -2419,295 +2419,6 @@ name = "data-url"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
-
-[[package]]
-name = "gendeck"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "cpal",
- "craft",
- "craft-nightly",
- "craft-update",
- "gendeck-engine",
- "gendeck-media",
- "gendeck-ui-egui",
- "eframe",
- "egui",
- "image",
- "log",
- "rfd",
- "serde_json",
- "thiserror 2.0.21",
- "winit",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "gendeck-anim"
-version = "0.20.0"
-dependencies = [
- "gendeck-geom",
- "gendeck-model",
- "serde",
-]
-
-[[package]]
-name = "gendeck-cli"
-version = "0.20.0"
-dependencies = [
- "craft",
- "gendeck-engine",
- "gendeck-mcp",
- "serde_json",
- "zip 3.0.0",
-]
-
-[[package]]
-name = "gendeck-color"
-version = "0.20.0"
-dependencies = [
- "craft-drawingml",
-]
-
-[[package]]
-name = "gendeck-engine"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "craft-metafile",
- "craft-mime",
- "gendeck-anim",
- "gendeck-color",
- "gendeck-fonts",
- "gendeck-format",
- "gendeck-geom",
- "gendeck-media",
- "gendeck-model",
- "gendeck-pdf",
- "gendeck-ppt",
- "gendeck-pptx",
- "gendeck-render",
- "gendeck-text",
- "i_overlay",
- "image",
- "js-sys",
- "log",
- "memory-stats",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-properties",
- "zip 3.0.0",
-]
-
-[[package]]
-name = "gendeck-fonts"
-version = "0.20.0"
-dependencies = [
- "craft",
- "epaint_default_fonts",
- "harfrust 0.13.3",
- "kurbo",
- "log",
- "skrifa 0.47.0",
- "unicode-bidi",
-]
-
-[[package]]
-name = "gendeck-format"
-version = "0.20.0"
-dependencies = [
- "craft-deckcraft-format",
- "craft-rtf",
- "gendeck-model",
- "serde_json",
- "zip 3.0.0",
-]
-
-[[package]]
-name = "gendeck-geom"
-version = "0.20.0"
-dependencies = [
- "craft-drawingml",
- "kurbo",
- "serde",
-]
-
-[[package]]
-name = "gendeck-mcp"
-version = "0.20.0"
-dependencies = [
- "craft",
- "craft-mcp-server",
- "gendeck-engine",
- "gendeck-render",
- "log",
- "serde_json",
-]
-
-[[package]]
-name = "gendeck-media"
-version = "0.20.0"
-dependencies = [
- "craft-audio",
- "craft-media",
- "craft-video",
- "image",
- "log",
- "symphonia",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gendeck-model"
-version = "0.20.0"
-dependencies = [
- "craft-drawingml",
- "gendeck-color",
- "gendeck-geom",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gendeck-pdf"
-version = "0.20.0"
-dependencies = [
- "craft-pdf",
- "gendeck-fonts",
- "gendeck-model",
- "gendeck-render",
- "gendeck-text",
- "hayro-syntax",
- "krilla",
- "kurbo",
- "log",
- "serde",
- "thiserror 2.0.21",
- "wasm-bindgen-test",
-]
-
-[[package]]
-name = "gendeck-ppt"
-version = "0.20.0"
-dependencies = [
- "gendeck-color",
- "gendeck-engine",
- "gendeck-geom",
- "gendeck-model",
- "image",
- "log",
- "miniz_oxide 0.9.1",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gendeck-pptx"
-version = "0.20.0"
-dependencies = [
- "craft-cfb",
- "craft-drawingml",
- "craft-opc",
- "craft-pptx",
- "craft-xml",
- "gendeck-color",
- "gendeck-engine",
- "gendeck-geom",
- "gendeck-model",
- "image",
- "quick-xml 0.41.0",
- "serde_json",
- "thiserror 2.0.21",
- "zip 3.0.0",
-]
-
-[[package]]
-name = "gendeck-render"
-version = "0.20.0"
-dependencies = [
- "craft-metafile",
- "gendeck-anim",
- "gendeck-color",
- "gendeck-fonts",
- "gendeck-geom",
- "gendeck-model",
- "gendeck-text",
- "image",
- "kurbo",
- "log",
- "skrifa 0.47.0",
- "vello_common",
- "vello_cpu",
-]
-
-[[package]]
-name = "gendeck-text"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "craft",
- "gendeck-color",
- "gendeck-fonts",
- "gendeck-geom",
- "gendeck-model",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gendeck-ui-egui"
-version = "0.20.0"
-dependencies = [
- "chrono",
- "craft",
- "craft-i18n",
- "craft-update",
- "gendeck-anim",
- "gendeck-color",
- "gendeck-engine",
- "gendeck-fonts",
- "gendeck-geom",
- "gendeck-media",
- "gendeck-model",
- "gendeck-render",
- "gendeck-text",
- "eframe",
- "egui",
- "egui_kittest",
- "log",
- "memory-stats",
- "serde",
- "serde_json",
- "skrifa 0.47.0",
- "sys-locale",
- "toml",
- "ttf-parser",
- "web-time",
-]
-
-[[package]]
-name = "gendeck-web"
-version = "0.20.0"
-dependencies = [
- "craft",
- "gendeck-engine",
- "gendeck-ui-egui",
- "eframe",
- "egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wasm-bindgen-test",
- "web-sys",
-]
 
 [[package]]
 name = "der"
@@ -3629,6 +3340,295 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c13a5f2acc785d8fb6bf6b7ab6bfb0ef5dad4f4d97e8e70bb8e470722312f76f"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "gendeck"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "cpal",
+ "craft",
+ "craft-nightly",
+ "craft-update",
+ "eframe",
+ "egui",
+ "gendeck-engine",
+ "gendeck-media",
+ "gendeck-ui-egui",
+ "image",
+ "log",
+ "rfd",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winit",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "gendeck-anim"
+version = "0.20.0"
+dependencies = [
+ "gendeck-geom",
+ "gendeck-model",
+ "serde",
+]
+
+[[package]]
+name = "gendeck-cli"
+version = "0.20.0"
+dependencies = [
+ "craft",
+ "gendeck-engine",
+ "gendeck-mcp",
+ "serde_json",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "gendeck-color"
+version = "0.20.0"
+dependencies = [
+ "craft-drawingml",
+]
+
+[[package]]
+name = "gendeck-engine"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "craft-metafile",
+ "craft-mime",
+ "gendeck-anim",
+ "gendeck-color",
+ "gendeck-fonts",
+ "gendeck-format",
+ "gendeck-geom",
+ "gendeck-media",
+ "gendeck-model",
+ "gendeck-pdf",
+ "gendeck-ppt",
+ "gendeck-pptx",
+ "gendeck-render",
+ "gendeck-text",
+ "i_overlay",
+ "image",
+ "js-sys",
+ "log",
+ "memory-stats",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-properties",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "gendeck-fonts"
+version = "0.20.0"
+dependencies = [
+ "craft",
+ "epaint_default_fonts",
+ "harfrust 0.13.3",
+ "kurbo",
+ "log",
+ "skrifa 0.47.0",
+ "unicode-bidi",
+]
+
+[[package]]
+name = "gendeck-format"
+version = "0.20.0"
+dependencies = [
+ "craft-deckcraft-format",
+ "craft-rtf",
+ "gendeck-model",
+ "serde_json",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "gendeck-geom"
+version = "0.20.0"
+dependencies = [
+ "craft-drawingml",
+ "kurbo",
+ "serde",
+]
+
+[[package]]
+name = "gendeck-mcp"
+version = "0.20.0"
+dependencies = [
+ "craft",
+ "craft-mcp-server",
+ "gendeck-engine",
+ "gendeck-render",
+ "log",
+ "serde_json",
+]
+
+[[package]]
+name = "gendeck-media"
+version = "0.20.0"
+dependencies = [
+ "craft-audio",
+ "craft-media",
+ "craft-video",
+ "image",
+ "log",
+ "symphonia",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gendeck-model"
+version = "0.20.0"
+dependencies = [
+ "craft-drawingml",
+ "gendeck-color",
+ "gendeck-geom",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "gendeck-pdf"
+version = "0.20.0"
+dependencies = [
+ "craft-pdf",
+ "gendeck-fonts",
+ "gendeck-model",
+ "gendeck-render",
+ "gendeck-text",
+ "hayro-syntax",
+ "krilla",
+ "kurbo",
+ "log",
+ "serde",
+ "thiserror 2.0.21",
+ "wasm-bindgen-test",
+]
+
+[[package]]
+name = "gendeck-ppt"
+version = "0.20.0"
+dependencies = [
+ "gendeck-color",
+ "gendeck-engine",
+ "gendeck-geom",
+ "gendeck-model",
+ "image",
+ "log",
+ "miniz_oxide 0.9.1",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gendeck-pptx"
+version = "0.20.0"
+dependencies = [
+ "craft-cfb",
+ "craft-drawingml",
+ "craft-opc",
+ "craft-pptx",
+ "craft-xml",
+ "gendeck-color",
+ "gendeck-engine",
+ "gendeck-geom",
+ "gendeck-model",
+ "image",
+ "quick-xml 0.41.0",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "gendeck-render"
+version = "0.20.0"
+dependencies = [
+ "craft-metafile",
+ "gendeck-anim",
+ "gendeck-color",
+ "gendeck-fonts",
+ "gendeck-geom",
+ "gendeck-model",
+ "gendeck-text",
+ "image",
+ "kurbo",
+ "log",
+ "skrifa 0.47.0",
+ "vello_common",
+ "vello_cpu",
+]
+
+[[package]]
+name = "gendeck-text"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "craft",
+ "gendeck-color",
+ "gendeck-fonts",
+ "gendeck-geom",
+ "gendeck-model",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "gendeck-ui-egui"
+version = "0.20.0"
+dependencies = [
+ "chrono",
+ "craft",
+ "craft-i18n",
+ "craft-update",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "gendeck-anim",
+ "gendeck-color",
+ "gendeck-engine",
+ "gendeck-fonts",
+ "gendeck-geom",
+ "gendeck-media",
+ "gendeck-model",
+ "gendeck-render",
+ "gendeck-text",
+ "log",
+ "memory-stats",
+ "serde",
+ "serde_json",
+ "skrifa 0.47.0",
+ "sys-locale",
+ "toml",
+ "ttf-parser",
+ "web-time",
+]
+
+[[package]]
+name = "gendeck-web"
+version = "0.20.0"
+dependencies = [
+ "craft",
+ "eframe",
+ "egui",
+ "gendeck-engine",
+ "gendeck-ui-egui",
+ "js-sys",
+ "log",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
 ]
 
 [[package]]
@@ -8518,7 +8518,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-geom"
+name = "vectorcraft-geom"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
@@ -8528,14 +8528,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "genvector-pathops"
+name = "vectorcraft-pathops"
 version = "0.18.0"
 source = "git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e"
 dependencies = [
  "kurbo",
  "linesweeper",
  "thiserror 2.0.21",
- "genvector-geom",
+ "vectorcraft-geom",
 ]
 
 [[package]]
