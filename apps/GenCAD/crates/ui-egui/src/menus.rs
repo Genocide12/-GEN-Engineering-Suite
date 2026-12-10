@@ -879,7 +879,8 @@ fn menu_items(app: &mut CadApp, ui: &mut egui::Ui, name: &str, entries: &[Entry]
 pub fn menu_bar(app: &mut CadApp, ui: &mut egui::Ui) {
     let t = crate::theme::Tokens::get();
     let tree = tree(app);
-    let compact = app.ui.workspace_mode == crate::classic::Mode::Classic2014 && ui.available_width() < 710.0;
+    let compact = ui.available_width() < 710.0;
+    let compact_label = if app.ui.workspace_mode == crate::classic::Mode::Classic2014 { "Classic Menus" } else { "Menu" };
     let mut clicked = None;
     egui::Panel::top("cc_menubar").exact_size(22.0).frame(egui::Frame::NONE.fill(t.chrome_dark).inner_margin(egui::Margin::symmetric(6, 0))).show(
         ui,
@@ -888,7 +889,7 @@ pub fn menu_bar(app: &mut CadApp, ui: &mut egui::Ui) {
                 if compact {
                     // A phone can reach every top-level menu without depending on horizontal
                     // panning, a back gesture, or a button that lies beyond the viewport.
-                    ui.menu_button(crate::i18n::t("Classic Menus"), |ui| {
+                    ui.menu_button(crate::i18n::t(compact_label), |ui| {
                         for (name, entries) in &tree {
                             ui.menu_button(crate::i18n::menu(name), |ui| menu_items(app, ui, name, entries, &mut clicked));
                         }
