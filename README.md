@@ -1,19 +1,34 @@
-# GEN Engineering Suite
+# GEN Suite
 
-Independent engineering software project. GenCAD is intended to be based on the open-source [CADCraft](https://github.com/storytold/cadcraft) Rust/egui application, upstream revision `451f8477974a2019cc66e16d7375fcc7abdd5007` (workspace version 0.21.0).
+Единая инженерная и творческая экосистема GEN. Русский и английский интерфейсы, настольные и браузерные приложения.
 
-## Status
+## Проверка с телефона
 
-Project initialization; upstream source has not yet been imported. No runnable build is claimed.
+**[Открыть портал GEN Suite (адрес планируемой публикации)](https://genocide12.github.io/-GEN-Engineering-Suite/)**
 
-## GenCAD Classic 2014
+Публикация пока не подтверждена. Ссылки ниже — целевые адреса веб-сборок, не подтверждение доступности. На портале кнопка включается только после успешной сборки.
 
-Target workspace: classic menu bar, standard/layers/properties/styles toolbars at the top, drawing tools at left, modification tools at right, model/layout tabs, command line and status toggles at bottom. Preserve all upstream engine commands and assign additional commands to appropriate menus. Use upstream command IDs and icons, not mock commands.
+| Программа | Назначение | Веб-версия | Исходники |
+|---|---|---|---|
+| GenCAD | Инженерное черчение | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenCAD/) | [Перенесены](apps/GenCAD/) |
+| GenPhoto | Фото и PSD | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenPhoto/) | Ожидают импорта |
+| GenVector | Векторная графика | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenVector/) | Ожидают импорта |
+| GenFilm | Видеомонтаж | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenFilm/) | Ожидают импорта |
+| GenLight | RAW | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenLight/) | Ожидают импорта |
+| GenPDF | PDF | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenPDF/) | Ожидают импорта |
+| GenEffect | Визуальные эффекты | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenEffect/) | Ожидают импорта |
+| GenDesign | Вёрстка | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenDesign/) | Ожидают импорта |
+| GenFig | Дизайн интерфейсов | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenFig/) | Ожидают импорта |
+| GenWord | Документы | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenWord/) | Ожидают импорта |
+| GenSound | Аудио | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenSound/) | Ожидают импорта |
+| GenDeck | Презентации | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenDeck/) | Ожидают импорта |
+| GenGrid | Таблицы | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenGrid/) | Ожидают импорта |
+| GenTexture | 3D-текстуры | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenTexture/) | Ожидают импорта |
+| GenAnything | Исследование ПО | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenAnything/) | Ожидают импорта |
+| GenSolid | 3D CAD | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenSolid/) | Ожидают импорта |
+| GenArt | AI-студия | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenArt/) | Ожидают импорта |
 
-## Planned family
+[Состояние сборок](https://github.com/Genocide12/-GEN-Engineering-Suite/actions) · [Реестр исходников](suite.json) · [Техническое задание](AGENTS.md)
 
-GenCAD, GenBIM, GenModel, GenMarkup, GenTakeoff, GenCivil, GenDetail, GenPart. Each additional application requires separate source and license verification before import.
-
-## Licensing
-
-CADCraft upstream is MIT OR Apache-2.0. Preserve upstream LICENSE-MIT, LICENSE-APACHE, NOTICE, ATTRIBUTION and required third-party notices when importing. This project is independent and is not affiliated with Autodesk or ArtCraft. No Autodesk assets are to be copied.
+## Требования
+Полные исходники и оригинальная функциональность, независимый брендинг GEN, сохранение лицензий и обязательного авторства. GenCAD Classic 2014 — отдельное сохраняемое рабочее пространство с настоящими командами. Мобильная адаптация и тестирование обязательны. Не считать непроверенные сборки рабочими.
