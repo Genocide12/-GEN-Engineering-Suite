@@ -1,0 +1,50 @@
+name: Materialize reviewed GEN family source pins
+on:
+  push:
+    branches: [gen/vendor-bootstrap]
+    paths:
+      - '.github/workflows/vendor-bootstrap.yml'
+permissions:
+  contents: write
+concurrency:
+  group: gen-vendor-bootstrap
+  cancel-in-progress: false
+jobs:
+  vendor:
+    if: github.repository == 'Genocide12/-GEN-Engineering-Suite' && github.ref == 'refs/heads/gen/vendor-bootstrap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Materialize pinned sources without running upstream programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'Pillow==13.0.0 --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca' > "$RUNNER_TEMP/requirements-import.txt"
+          python -m pip --disable-pip-version-check install --index-url https://pypi.org/simple --require-hashes --only-binary=:all: --no-deps -r "$RUNNER_TEMP/requirements-import.txt"
+          upstreams=$(mktemp -d "$RUNNER_TEMP/gen-upstream.XXXXXX")
+          python scripts/fetch_gen_family.py "$upstreams"
+          python scripts/import_gen_family.py "$upstreams"
+          python scripts/rebrand_gen_family_display.py
+          mapfile -t paths < <(python -c 'import json; print("\n".join("apps/"+a["name"] for a in json.load(open("suite.json")) if a["name"]!="GenCAD"))')
+          test "${#paths[@]}" = 16
+          git add -f -- "${paths[@]}"
+          python scripts/verify_gen_family_imports.py --upstreams "$upstreams"
+          git diff --cached --quiet -- apps/GenCAD
+      - name: Publish reviewed source snapshot to a new feature branch only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          destination=refs/heads/gen/vendor-imported
+          existing=$(git ls-remote --heads origin "$destination")
+          test -z "$existing" || { echo 'Import branch already exists; refusing to overwrite it.'; exit 1; }
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import 16 verified GEN family source snapshots'
+          gh auth setup-git --hostname github.com
+          git push origin "HEAD:$destination"
