@@ -1,0 +1,6 @@
+{
+  "name": "GenWord",
+  "upstream": "storytold/wordcraft",
+  "branch": "main",
+  "revision": "bdc7fc614bc86e0a6967605851a62e9bcc60d1a6"
+}
