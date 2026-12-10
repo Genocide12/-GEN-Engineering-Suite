@@ -117,6 +117,14 @@ def build(root: Path, name: str, out: Path, row: dict, expected: dict, install: 
             entry = app / entry_path
             if not (entry / "Trunk.toml").is_file():
                 raise ValueError(f"{name}: missing Trunk entry")
+            # Trunk 0.22.2 invokes Cargo metadata without --locked before its
+            # locked build. Reject an inconsistent lock before that can rewrite it.
+            cmd = ["cargo","metadata","--locked","--format-version=1",
+                   "--manifest-path",str(entry / "Cargo.toml")]
+            print("+", *cmd, flush=True)
+            subprocess.run(cmd,cwd=entry,env=env,stdout=subprocess.DEVNULL,check=True)
+            if digest(lock) != lock_sha:
+                raise ValueError(f"{name}: Cargo.lock changed in preflight")
             dist = temp / "bundle"
             run(["trunk","build","--release","--locked","--dist",str(dist)],entry,env)
         else:

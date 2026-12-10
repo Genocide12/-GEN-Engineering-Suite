@@ -60,8 +60,7 @@ try {
       if(msg.type()==='error' && !/net::ERR_BLOCKED_BY_CLIENT/.test(msg.text())) errors.push(msg.text());
     });
     try {
-      const suffix=name==='GenDeck'?'?webgl&blank':'';
-      const first=await page.goto(origin+mount+suffix);
+      const first=await page.goto(origin+mount);
       assert.equal(first.status(),200);
       const canvasSelector=[...new Set([row.canvas,row.legacyCanvas].filter(Boolean))].join(',');
       const canvas=page.locator(canvasSelector);
