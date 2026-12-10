@@ -1,0 +1,97 @@
+name: GenDeck browser distribution verification
+
+on:
+  push:
+    branches: ['dot/gendeck-release-notices']
+    paths:
+      - 'apps/GenDeck/**'
+      - 'scripts/gen-web-family*'
+      - '.github/workflows/gen-deck-distribution.yml'
+permissions:
+  contents: read
+
+concurrency:
+  group: gen-deck-distribution-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      json: ${{ steps.matrix.outputs.json }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 scripts/gen-web-family-test.py
+      - id: matrix
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+        env:
+          REQUESTED_APP: GenDeck
+        run: |
+          set -euo pipefail
+          json="$(python3 scripts/gen-web-family.py matrix "$REQUESTED_APP")"
+          printf 'json=%s\n' "$json" >> "$GITHUB_OUTPUT"
+  verify:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    needs: matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.matrix.outputs.json) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - if: matrix.mode == 'trunk'
+        name: Install checked Trunk 0.22.2
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o trunk.tar.gz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
+          echo '26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  trunk.tar.gz' | sha256sum -c -
+          tar -xzf trunk.tar.gz trunk
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Compile real browser target with original notices
+        run: python3 scripts/gen-web-family.py build "$APP" "$RUNNER_TEMP/gen-web/$APP" --install
+      - name: Boot editor at project subpath, desktop and narrow touch viewports
+        run: |
+          set -euo pipefail
+          export CHROME_BIN=$(command -v google-chrome || command -v chromium)
+          test -x "$CHROME_BIN"
+          npm --prefix scripts/gen-web-family-browser ci --ignore-scripts --no-audit --no-fund
+          npm --prefix scripts/gen-web-family-browser test -- "$APP" "$RUNNER_TEMP/gen-web/$APP"
+      - name: Check copied pinned dependency notices
+        run: |
+          cd "$RUNNER_TEMP/gen-web/GenDeck/GEN-LICENSES/licenses"
+          sha256sum -c <<'HASHES'
+          47c0cccbeec7e8614548cc485588b28149e7874188df5f41b36efebcee285c87  epaint-default-fonts/Hack-Regular.txt
+          6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2  epaint-default-fonts/OFL.txt
+          2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002  epaint-default-fonts/UFL.txt
+          36dbbfd79d73974f864116879c17dd11559e1340277385f1ac52d8d29a5f5c79  epaint-default-fonts/egui-icons.txt
+          b9d2c1d909aa149996fd4c91dcb92b2362a04431640c1d200959da94caf8cde1  epaint-default-fonts/emoji-icon-font-mit-license.txt
+          c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30  symphonia/MPL-2.0.txt
+          HASHES
+          test -s WEB-DEPENDENCIES.md
+      - name: Upload function-tested GenDeck bundle for review
+        if: matrix.app == 'GenDeck'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gen-web-${{ matrix.app }}-${{ github.sha }}
+          path: ${{ runner.temp }}/gen-web/${{ matrix.app }}/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record tested scope, not publication
+        run: |
+          {
+            echo '## Browser startup smoke passed'
+            echo 'GenDeck was tested without publishing. This does not certify complete parity or physical iOS.'
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/gen-web/$APP/GEN-WEB-BUILD.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

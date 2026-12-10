@@ -1,0 +1,5 @@
+# GenDeck browser dependency notices
+
+The GenDeck browser build uses the pinned [epaint_default_fonts 0.37 fork](https://github.com/storytold/egui/tree/07c20531f89717e461c0f387dd1f9649553f9321/crates/epaint_default_fonts/fonts). These texts are the unmodified notices supplied with the pinned font inputs: Hack (MIT and Bitstream Vera), Ubuntu Light (UFL 1.0), Noto Emoji (OFL 1.1) and the egui icon / monochrome icon fallback (MIT). Noto Emoji and the full monochrome icon fallback are feature-dependent; including notices does not imply they are enabled. These notices do not grant rights to any platform trademarks. Optional craft-fonts are not included by this browser workflow.
+
+The unmodified MPL-2.0-covered Symphonia crates are obtainable as source from [the exact v0.5.5 source release](https://github.com/pdeljanov/Symphonia/tree/v0.5.5) and the crates.io archives pinned by Cargo.lock. This distribution includes the [upstream MPL 2.0 text](https://github.com/pdeljanov/Symphonia/blob/v0.5.5/LICENSE) in symphonia/MPL-2.0.txt. See the app's original NOTICE and ATTRIBUTION.md for the separately attributed ICC profiles and icon paths.
