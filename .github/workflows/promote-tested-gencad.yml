@@ -1,0 +1,74 @@
+name: Stage the verified GenCAD editor for the portal
+on:
+  push:
+    branches: [gen/promote-cad]
+    paths: ['.github/workflows/promote-tested-gencad.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: gen-stage-tested-editor
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'Genocide12/-GEN-Engineering-Suite' && github.ref == 'refs/heads/gen/promote-cad'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /portal/
+            /suite.json
+            /apps/*/Cargo.toml
+            /apps/*/package.json
+            /apps/*/CMakeLists.txt
+            /apps/*/pyproject.toml
+      - name: Fetch and verify the successful browser CI artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/gencad.zip"
+          gh api repos/Genocide12/-GEN-Engineering-Suite/actions/artifacts/16458077337/zip > "$zip"
+          printf '%s  %s\n' e6885c0b81e4435c2215c33e8a6f55bbe3c51bbd6dc244096fa9e45587a9635c "$zip" | sha256sum -c -
+          python3 - "$zip" <<'PY'
+          import pathlib, stat, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for info in z.infolist():
+                  p = pathlib.PurePosixPath(info.filename)
+                  if p.is_absolute() or '..' in p.parts or '\\' in info.filename or stat.S_ISLNK(info.external_attr >> 16):
+                      raise ValueError(f'Unsafe archive member: {p}')
+              z.extractall('web-dist/GenCAD')
+          PY
+          test -s web-dist/GenCAD/index.html
+          test -s web-dist/GenCAD/LICENSE-MIT
+          test -s web-dist/GenCAD/LICENSE-APACHE
+          test -s web-dist/GenCAD/NOTICE
+          find web-dist/GenCAD -name '*.wasm' -size +0c | grep -q .
+      - name: Stage static portal with the one verified editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test portal/build.test.mjs
+          node portal/build.mjs "$RUNNER_TEMP/gen-site" --web=GenCAD
+          printf '%s\n' '{"framework":null,"cleanUrls":false,"headers":[{"source":"/apps/GenCAD/gencad-web-e10d6daf14aa983b_bg.wasm","headers":[{"key":"Content-Type","value":"application/wasm"}]}]}' > "$RUNNER_TEMP/gen-site/vercel.json"
+      - name: Push only verified web files to a new deployment branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          destination=refs/heads/gen/portal-cad-static
+          url=https://github.com/Genocide12/-GEN-Engineering-Suite.git
+          existing=$(git ls-remote --heads "$url" "$destination")
+          test -z "$existing" || { echo 'Deployment branch already exists; refusing to overwrite it.'; exit 1; }
+          cd "$RUNNER_TEMP/gen-site"
+          git init -q
+          git add -f -- .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage verified GenCAD web build 16458077337 and GEN launcher'
+          gh auth setup-git --hostname github.com
+          git push "$url" "HEAD:$destination"
