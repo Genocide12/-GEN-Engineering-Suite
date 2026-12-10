@@ -361,7 +361,7 @@ fn about(app: &mut SolveApp, ctx: &egui::Context) {
             }
             egui::ScrollArea::vertical().max_height(gensolid_theme::Tokens::get().control_height * 15.0).show(ui, |ui| {
                 ui_kit::section(ui, "attributions", tr!("help.attributions"), false, |ui| {
-                    crate::update::markdown_blocks(ui, &ATTRIBUTION_BLOCKS, &solidcraft_theme::Tokens::get());
+                    crate::update::markdown_blocks(ui, &ATTRIBUTION_BLOCKS, &gensolid_theme::Tokens::get());
                 });
                 ui_kit::section(ui, "fonts", tr!("help.fonts"), false, |ui| {
                     ui_kit::text(ui, tr!("help.font_details"), ui_kit::Text::Report("fonts", false));
