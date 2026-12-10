@@ -2,86 +2,103 @@
   {
     "name": "GenCAD",
     "upstream": "storytold/cadcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "451f8477974a2019cc66e16d7375fcc7abdd5007"
   },
   {
     "name": "GenPhoto",
     "upstream": "storytold/photocraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "06a57cda74baa77ebc496e8cda963639177747f8"
   },
   {
     "name": "GenVector",
     "upstream": "storytold/vectorcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "072d5641ec8ff090b03ce0a3457f4caaab4135a6"
   },
   {
     "name": "GenFilm",
     "upstream": "storytold/filmcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "60d00d690ad20a461f131d5ce4d0fba5e91b37d3"
   },
   {
     "name": "GenLight",
     "upstream": "storytold/lightcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "59a49b4efc26c892494fa9e052f958d9cda29755"
   },
   {
     "name": "GenPDF",
     "upstream": "storytold/pdfcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "deb20c391c1068e6482885b698a6f564d80c5472"
   },
   {
     "name": "GenEffect",
     "upstream": "storytold/effectcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "92b60146a0c2fc2cf2110975a1e831242121f78f"
   },
   {
     "name": "GenDesign",
     "upstream": "storytold/designcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "1b1ef639461b73864cf7ba3652dd7112f5962762"
   },
   {
     "name": "GenFig",
     "upstream": "storytold/figcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "90fb5a16f8b3cb970db046bb15b91b9b9a35020a"
   },
   {
     "name": "GenWord",
     "upstream": "storytold/wordcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "bdc7fc614bc86e0a6967605851a62e9bcc60d1a6"
   },
   {
     "name": "GenSound",
     "upstream": "storytold/soundcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "c0d845569a76e98950e6077b838ebb6ae3795055"
   },
   {
     "name": "GenDeck",
     "upstream": "storytold/deckcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "d35f2a87829daacc876cc76e3a057bbd02030a21"
   },
   {
     "name": "GenGrid",
     "upstream": "storytold/gridcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "5f6154dd0638e8c77ed71821bcfdfa591a822792"
   },
   {
     "name": "GenTexture",
     "upstream": "storytold/texturecraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "7510040a6d62ac0cdf78c63c33afad711cae231f"
   },
   {
     "name": "GenAnything",
     "upstream": "storytold/craft-anything",
-    "branch": "main"
+    "branch": "main",
+    "revision": "c4412fce8bdec458df093e0e1fcd2a2090105159"
   },
   {
     "name": "GenSolid",
     "upstream": "tangency-labs/solidcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "fc7452ef5549538d1b37c8652123437a98b7f14b"
   },
   {
     "name": "GenArt",
     "upstream": "storytold/artcraft",
-    "branch": "main"
+    "branch": "main",
+    "revision": "ff18747106949ffce6c7b894864cc859ff5bfb44"
   }
 ]
