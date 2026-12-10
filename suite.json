@@ -1,0 +1,87 @@
+[
+  {
+    "name": "GenCAD",
+    "upstream": "storytold/cadcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenPhoto",
+    "upstream": "storytold/photocraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenVector",
+    "upstream": "storytold/vectorcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenFilm",
+    "upstream": "storytold/filmcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenLight",
+    "upstream": "storytold/lightcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenPDF",
+    "upstream": "storytold/pdfcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenEffect",
+    "upstream": "storytold/effectcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenDesign",
+    "upstream": "storytold/designcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenFig",
+    "upstream": "storytold/figcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenWord",
+    "upstream": "storytold/wordcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenSound",
+    "upstream": "storytold/soundcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenDeck",
+    "upstream": "storytold/deckcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenGrid",
+    "upstream": "storytold/gridcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenTexture",
+    "upstream": "storytold/texturecraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenAnything",
+    "upstream": "storytold/craft-anything",
+    "branch": "main"
+  },
+  {
+    "name": "GenSolid",
+    "upstream": "tangency-labs/solidcraft",
+    "branch": "main"
+  },
+  {
+    "name": "GenArt",
+    "upstream": "storytold/artcraft",
+    "branch": "main"
+  }
+]
