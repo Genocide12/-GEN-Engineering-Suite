@@ -1,29 +1,47 @@
-name: GEN Suite source import
+name: Validate GEN Suite source inventory
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     paths:
+      - 'suite.json'
+      - 'source-import.json'
+      - 'apps/**/GEN-PROVENANCE.json'
+      - 'apps/**/GEN-IMPORT.json'
+      - '.github/workflows/import-suite.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'suite.json'
       - '.github/workflows/import-suite.yml'
 permissions:
-  contents: write
-concurrency:
-  group: gen-suite-source-import
-  cancel-in-progress: false
+  contents: read
 jobs:
-  import:
+  inventory:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 scripts/import_suite.py
-      - name: Save complete imported sources
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify revision declarations and retained legal notices
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f apps
-          if ! git diff --cached --quiet; then
-            git commit -m "Import full pinned GEN Suite sources"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          expected = json.loads(Path('suite.json').read_text())
+          assert len(expected) == len({app['name'] for app in expected}) == 17, 'Expected 17 unique suite names'
+          for app in expected:
+              name, rev = app['name'], app['revision']
+              assert re.fullmatch(r'Gen[A-Za-z]+', name), name
+              assert re.fullmatch(r'[0-9a-f]{40}', rev), name
+              src = Path('apps') / name
+              assert all((src / f).is_file() for f in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE')), name
+              candidates = (src / 'GEN-IMPORT.json', src / 'GEN-PROVENANCE.json')
+              record = next((json.loads(p.read_text()) for p in candidates if p.is_file()), None)
+              if record is None and name == 'GenCAD':
+                  record = json.loads(Path('source-import.json').read_text())[name]
+              assert record is not None, f'Missing provenance: {name}'
+              assert record.get('commit', record.get('revision')) == rev, f'Revision mismatch: {name}'
+              print(f'{name}: pinned revision and legal files present')
+          print('This check is not release clearance or a build test.')
+          PY
