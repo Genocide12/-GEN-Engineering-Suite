@@ -26,7 +26,16 @@ function render(){
     (filter.value==='all' || (filter.value==='web' && app.webUrl) || (filter.value==='native' && app.nativeRelease)));
   const cards=matches.map(app=>{
     const card=element('article','','app');
-    card.append(element('h3',app.name),element('p',app.label));
+    const heading=element('h3');
+    if(app.webUrl){
+      heading.append(link(app.name,app.webUrl));
+      card.classList.add('launchable');
+      card.style.cursor='pointer';
+      card.addEventListener('click',event=>{
+        if(!event.target.closest('a,button,input,select,textarea') && !window.getSelection()?.toString()) location.assign(app.webUrl);
+      });
+    } else heading.textContent=app.name;
+    card.append(heading,element('p',app.label));
     if(app.webUrl) card.append(link('Открыть в браузере',app.webUrl,true));
     else card.append(element('p','Веб-сборка не опубликована','status'));
     if(app.nativeRelease) card.append(link('Скачать настольную сборку',app.nativeRelease,true));
