@@ -1,0 +1,16 @@
+{
+  "GenCAD": {
+    "upstream": "https://github.com/storytold/cadcraft",
+    "revision": "451f8477974a2019cc66e16d7375fcc7abdd5007",
+    "license": "MIT OR Apache-2.0",
+    "changes": [
+      "title bar branding",
+      "standard toolbar order",
+      "Draw and Modify tool order"
+    ],
+    "limitations": [
+      "not a complete classic workspace",
+      "remaining branding and other apps pending"
+    ]
+  }
+}
