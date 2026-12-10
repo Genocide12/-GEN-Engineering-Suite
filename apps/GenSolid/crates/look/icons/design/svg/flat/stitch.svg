@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>stitch</title>
+  <path d="M 8 14 L 28 22 L 28 52 L 8 44 Z M 36 22 L 56 14 L 56 44 L 36 52 Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 24 26 L 40 26 M 24 36 L 40 36 M 24 46 L 40 46" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>chevron</title>
+  <path d="M 14 20 L 32 40 L 50 20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

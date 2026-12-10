@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>untrim</title>
+  <path d="M 10 42 L 36 26 M 36 26 L 54 14" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 36 10 L 36 42 M 48 38 L 48 54 M 40 46 L 56 46" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

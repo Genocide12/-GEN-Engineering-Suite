@@ -6,17 +6,17 @@ the network by itself, and how to turn each one off.
 | What | When | Off switch |
 |---|---|---|
 | [Update check](book/src/guide/updates.md) | At start and once a day | Preferences › General › Updates, `GENSOLID_UPDATE_CHECK=0`, policy `CheckForUpdates` |
-| Anonymous usage statistics (below) | At most once a day | Preferences › Privacy, `DO_NOT_TRACK=1`, `GENSOLID_NO_TELEMETRY=1`, policy `UsageStatistics` |
+| Anonymous usage statistics (below) | At most once a day in builds with `usage-stats` | Preferences › Privacy, `DO_NOT_TRACK=1`, `GENSOLID_NO_TELEMETRY=1`, policy `UsageStatistics` |
 
 Everything else that reaches the network does so only when you ask: sending a
 [problem report](problem-reports.md), the Assistant with an online model, opening a design link.
 
 ## Anonymous usage statistics
 
-GenSolid sends anonymous usage statistics so we know how many installations there are, how many
-are used each day, for how long, and which tools and operations people use. They are on unless
-you, your environment or your organization turns them off, but nothing is counted or sent until
-you agree. The first start shows a notice: **GenSolid shares anonymous usage statistics to help
+GenSolid’s standard web build does not collect or send usage statistics. In desktop builds or
+custom web builds compiled with `usage-stats`, this feature can count installations, daily use,
+and which tools and operations people use. Nothing is counted or sent until you agree. The first
+start in these builds shows a notice: **GenSolid shares anonymous usage statistics to help
 make it better: which tools you use, never your designs.**, with **Settings** (Preferences ›
 Privacy, where the switch is) and **OK**. Only **OK** starts counting; until then the counter
 doesn't run at all and nothing is kept to send later. **Settings** alone is no answer: the notice
@@ -127,7 +127,8 @@ starts a new ID without asking the server to delete anything.
 ## Builds without usage statistics
 
 Usage statistics are the `usage-stats` cargo feature of the `gensolid` and `gensolid-web`
-packages, on in their default features. A build without it leaves all of it out: no counting, no
+packages. It is on by default for desktop `gensolid` but only available as an explicit build
+feature for `gensolid-web`. A build without it leaves all of it out: no counting, no
 notice, no network code for it and no endpoint in the binary, and Preferences › Privacy says
 **Usage statistics: not included in this build**. Distribution packagers, universities and
 anyone else who builds from source can build it so:

@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>environment map</title>
+  <path d="M 54 32 A 22 22 0 1 1 10 32 A 22 22 0 1 1 54 32 Z M 10 32 L 54 32 M 32 10 C 12 24 12 40 32 54 M 32 10 C 52 24 52 40 32 54" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 20 18 L 44 18 M 20 46 L 44 46" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

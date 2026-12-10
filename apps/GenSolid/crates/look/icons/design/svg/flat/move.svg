@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>move</title>
+  <path d="M 32 8 L 32 56 M 8 32 L 56 32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 24 16 L 32 8 L 40 16 M 24 48 L 32 56 L 40 48 M 16 24 L 8 32 L 16 40 M 48 24 L 56 32 L 48 40" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
