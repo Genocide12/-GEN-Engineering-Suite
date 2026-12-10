@@ -14,13 +14,15 @@ jobs:
       - name: Import and apply initial classic layout
         run: |
           if [ ! -d apps/GenCAD ]; then python3 scripts/import_gencad.py; fi
+      - name: Rebrand all first-party files and paths
+        run: python3 scripts/rebrand_gen.py
       - name: Commit imported sources
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/GenCAD source-import.json
+          git add -A apps/GenCAD source-import.json branding-report.json
           if ! git diff --cached --quiet; then
-            git commit -m "Import pinned GenCAD source and initial classic tool ordering"
+            git commit -m "Apply GenCAD source branding and classic layout"
             git push origin HEAD:main
           fi
   windows:
@@ -36,12 +38,12 @@ jobs:
         run: rustup toolchain install 1.95.0 --profile minimal
       - name: Build native CAD
         working-directory: apps/GenCAD
-        run: cargo +1.95.0 build --locked --release -p cadcraft
+        run: cargo +1.95.0 build --locked --release -p gencad
       - name: Package initial executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist
-          Copy-Item apps/GenCAD/target/release/cadcraft.exe dist/GenCAD.exe
+          Copy-Item apps/GenCAD/target/release/gencad.exe dist/GenCAD.exe
           Copy-Item apps/GenCAD/LICENSE-* dist/
           Copy-Item apps/GenCAD/NOTICE dist/
           Copy-Item apps/GenCAD/ATTRIBUTION.md dist/
