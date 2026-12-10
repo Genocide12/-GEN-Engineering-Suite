@@ -1,4 +1,4 @@
 //! Compatibility facade for GenSound's sample-index time API in shared `craft-time`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-pub use craft_time::gensound::*;
+pub use craft_time::soundcraft::*;
