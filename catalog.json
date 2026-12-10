@@ -1,0 +1,139 @@
+[
+  {
+    "name": "GenCAD",
+    "label": "Инженерное черчение",
+    "target": "Windows",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/cadcraft/tree/451f8477974a2019cc66e16d7375fcc7abdd5007",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenCAD",
+    "webUrl": "./apps/GenCAD/"
+  },
+  {
+    "name": "GenPhoto",
+    "label": "Фотографии и PSD",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/photocraft/tree/06a57cda74baa77ebc496e8cda963639177747f8",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenPhoto"
+  },
+  {
+    "name": "GenVector",
+    "label": "Векторная графика",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/vectorcraft/tree/072d5641ec8ff090b03ce0a3457f4caaab4135a6",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenVector"
+  },
+  {
+    "name": "GenFilm",
+    "label": "Видеомонтаж",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/filmcraft/tree/60d00d690ad20a461f131d5ce4d0fba5e91b37d3",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenFilm"
+  },
+  {
+    "name": "GenLight",
+    "label": "RAW-фотографии",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/lightcraft/tree/59a49b4efc26c892494fa9e052f958d9cda29755",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenLight"
+  },
+  {
+    "name": "GenPDF",
+    "label": "PDF-документы",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/pdfcraft/tree/deb20c391c1068e6482885b698a6f564d80c5472",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenPDF"
+  },
+  {
+    "name": "GenEffect",
+    "label": "Визуальные эффекты",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/effectcraft/tree/92b60146a0c2fc2cf2110975a1e831242121f78f",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenEffect"
+  },
+  {
+    "name": "GenDesign",
+    "label": "Вёрстка",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/designcraft/tree/1b1ef639461b73864cf7ba3652dd7112f5962762",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenDesign"
+  },
+  {
+    "name": "GenFig",
+    "label": "Дизайн интерфейсов",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/figcraft/tree/90fb5a16f8b3cb970db046bb15b91b9b9a35020a",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenFig"
+  },
+  {
+    "name": "GenWord",
+    "label": "Текстовые документы",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/wordcraft/tree/bdc7fc614bc86e0a6967605851a62e9bcc60d1a6",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenWord"
+  },
+  {
+    "name": "GenSound",
+    "label": "Обработка звука",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/soundcraft/tree/c0d845569a76e98950e6077b838ebb6ae3795055",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenSound"
+  },
+  {
+    "name": "GenDeck",
+    "label": "Презентации",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/deckcraft/tree/d35f2a87829daacc876cc76e3a057bbd02030a21",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenDeck"
+  },
+  {
+    "name": "GenGrid",
+    "label": "Электронные таблицы",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/gridcraft/tree/5f6154dd0638e8c77ed71821bcfdfa591a822792",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenGrid"
+  },
+  {
+    "name": "GenTexture",
+    "label": "3D-текстуры",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/texturecraft/tree/7510040a6d62ac0cdf78c63c33afad711cae231f",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenTexture"
+  },
+  {
+    "name": "GenAnything",
+    "label": "Инструменты для работы с ПО",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/craft-anything/tree/c4412fce8bdec458df093e0e1fcd2a2090105159",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenAnything"
+  },
+  {
+    "name": "GenSolid",
+    "label": "Твердотельное 3D-моделирование",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/tangency-labs/solidcraft/tree/fc7452ef5549538d1b37c8652123437a98b7f14b",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenSolid"
+  },
+  {
+    "name": "GenArt",
+    "label": "ИИ-студия",
+    "target": "",
+    "sourcePresent": true,
+    "provenance": "https://github.com/storytold/artcraft/tree/ff18747106949ffce6c7b894864cc859ff5bfb44",
+    "sourceUrl": "https://github.com/Genocide12/-GEN-Engineering-Suite/tree/main/apps/GenArt"
+  }
+]

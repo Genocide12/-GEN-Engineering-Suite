@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GenCAD</title>
+  
+<script type="module">
+import init, * as bindings from './gencad-web-b5a390bc9bcbb4b9.js';
+
+const wasm = await init({ module_or_path: './gencad-web-e10d6daf14aa983b_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #22282f; }
+    #gencad_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #gencad_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #b8b8b8; font: 14px system-ui, sans-serif; pointer-events: none; }
+  </style>
+<link rel="modulepreload" href="./gencad-web-b5a390bc9bcbb4b9.js" crossorigin="anonymous" integrity="sha384-1rQoCorse1cjRhF3cwJ4v3PqGNTg+DUlqfVOlT+uUeXauUUxMlJBWZ/Ik6Na8gQ1"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./gencad-web-e10d6daf14aa983b_bg.wasm" crossorigin="anonymous" integrity="sha384-mDfIFc0ixu0m8DCp+ffVwh9U/OprbtA+8RJpmTqhVkdUnktpn3yJ3wZZOv1f2lpR" as="fetch" type="application/wasm"></head>
+<body>
+  <canvas id="gencad_canvas"></canvas>
+  <div id="gencad_loading">Loading GenCAD&hellip;</div>
+</body>
+</html>
