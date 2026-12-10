@@ -1,19 +1,25 @@
 # GEN Engineering Suite
 
-Independent engineering software project. GenCAD is intended to be based on the open-source [CADCraft](https://github.com/storytold/cadcraft) Rust/egui application, upstream revision `451f8477974a2019cc66e16d7375fcc7abdd5007` (workspace version 0.21.0).
+**[Открыть портал / Open the portal](https://gen-engineering-suite.vercel.app/)**
 
-## Status
+GEN Suite объединяет 17 приложений из [`suite.json`](suite.json). Портал устанавливается как PWA и сохраняет каталог для просмотра без сети. Карточка в каталоге не означает, что приложение уже собрано или работает в браузере.
 
-Project initialization; upstream source has not yet been imported. No runnable build is claimed.
+## Состояние / Status
 
-## GenCAD Classic 2014
+- **Портал / Portal:** опубликован каталог 17 приложений. Для запуска редактора нужна отдельно проверенная сборка. / The 17-app catalog is deployed. Editor access requires separately tested builds.
+- **GenCAD:** в репозитории есть Rust/egui-исходники и WASM-цель. Это не подтверждает готовность Windows, Classic 2014 или веб-сборки. / The repository has Rust/egui sources and a WASM target; availability of Windows, Classic 2014 and web builds is not yet asserted.
+- **Другие приложения / Other apps:** исходники, лицензии и сборки проверяются отдельно по закреплённым ревизиям. / Each pinned source, licence and build is verified separately.
 
-Target workspace: classic menu bar, standard/layers/properties/styles toolbars at the top, drawing tools at left, modification tools at right, model/layout tabs, command line and status toggles at bottom. Preserve all upstream engine commands and assign additional commands to appropriate menus. Use upstream command IDs and icons, not mock commands.
+## Разработка / Development
 
-## Planned family
+```sh
+node --test portal/build.test.mjs
+node portal/build.mjs dist/portal
+python -m http.server 8000 --directory dist/portal
+```
 
-GenCAD, GenBIM, GenModel, GenMarkup, GenTakeoff, GenCivil, GenDetail, GenPart. Each additional application requires separate source and license verification before import.
+Подробнее: [портал / portal](portal/README.md), [план и проверки / engineering requirements](AGENTS.md), [GitHub Actions](https://github.com/Genocide12/-GEN-Engineering-Suite/actions). Не заменяйте существующие команды заглушками и не выпускайте непроверенные артефакты. / Preserve real commands and only publish tested artifacts.
 
-## Licensing
+## Лицензии / Licences
 
-CADCraft upstream is MIT OR Apache-2.0. Preserve upstream LICENSE-MIT, LICENSE-APACHE, NOTICE, ATTRIBUTION and required third-party notices when importing. This project is independent and is not affiliated with Autodesk or ArtCraft. No Autodesk assets are to be copied.
+Приложения сохраняют свои применимые лицензии, уведомления и сведения об источнике. Независимый проект; не связан с Autodesk. Не переносим фирменные или сторонние материалы без права на распространение. / Each app retains its applicable licences, notices and provenance. Independent project, not affiliated with Autodesk. Restricted marks and assets are not relicensed.

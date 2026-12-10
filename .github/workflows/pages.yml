@@ -1,15 +1,25 @@
-name: Deploy GEN Suite portal
+name: Validate GEN Suite portal
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'portal/**'
+      - 'suite.json'
+      - '.github/workflows/pages.yml'
   push:
-    branches: [main]
+    branches: [main, 'gen/**']
+    paths:
+      - 'portal/**'
+      - 'suite.json'
+      - 'apps/**'
+      - '.github/workflows/pages.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: gen-pages
+  group: gen-pages-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -23,9 +33,11 @@ jobs:
       - run: node portal/build.mjs dist/portal
       - run: node --test portal/build.test.mjs
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && vars.GEN_PAGES_ENABLED == 'true'
         with:
           path: dist/portal
   deploy:
+    if: github.ref == 'refs/heads/main' && vars.GEN_PAGES_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
