@@ -10,7 +10,7 @@
 
 use serde_json::{Map, Value, json};
 use genvector_doc::metadata::{MAX_RATING, iso8601};
-use vectorcraft_doc::{ColorMode, CopyrightStatus, DocMetadata, Document};
+use genvector_doc::{ColorMode, CopyrightStatus, DocMetadata, Document};
 
 use super::{Result, Session, bad, switch_or, text_param};
 
