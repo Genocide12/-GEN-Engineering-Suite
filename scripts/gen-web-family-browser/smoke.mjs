@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
+import { verifyFunction } from './verified-functions.mjs';
 
 const [name, bundle] = process.argv.slice(2);
 const matrix = JSON.parse(await readFile(new URL('../gen-web-family.json', import.meta.url), 'utf8'));
@@ -88,8 +89,12 @@ try {
         assert.equal(edit.after,edit.before+1,'the editor must create a real slide');
         assert.equal(edit.hasTitle,true,'the new slide must contain the supplied title');
       }
+      if (['GenGrid','GenAnything'].includes(name)) {
+        edit = await verifyFunction({name,page,canvas,hasTouch:viewport.width<500});
+      }
       assert.deepEqual(errors,[]);
       assert.deepEqual(failed,[]);
+      if (name==='GenAnything') assert.deepEqual(external,[],'local file must not cause network requests');
       result.push({viewport,wasmRequests:wasm.length,blockedExternalOrigins:[...new Set(external)],screenshotBytes:screenshot.length,edit});
     } catch (error) {
       console.error(JSON.stringify({name,viewport,wasm,errors,failed,external}));

@@ -5,14 +5,14 @@
   <id>ai.storyteller.genanything</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>Craft Anything</name>
+  <name>GenAnything</name>
   <summary>Find out how any software works, then craft your own</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>
   <description>
     <p>
-      Craft Anything shows anyone how a piece of software works, with answers backed by evidence,
+      GenAnything shows anyone how a piece of software works, with answers backed by evidence,
       then helps them rebuild it. Open a program, an app, a file or a website and get a plain
       explanation of what it is, what it does and how it is put together.
     </p>
