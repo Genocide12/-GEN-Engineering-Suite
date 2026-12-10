@@ -1,0 +1,19 @@
+{
+  "GenCAD": {"label":"Инженерное черчение","target":"Windows"},
+  "GenPhoto": {"label":"Фотографии и PSD"},
+  "GenVector": {"label":"Векторная графика"},
+  "GenFilm": {"label":"Видеомонтаж"},
+  "GenLight": {"label":"RAW-фотографии"},
+  "GenPDF": {"label":"PDF-документы"},
+  "GenEffect": {"label":"Визуальные эффекты"},
+  "GenDesign": {"label":"Вёрстка"},
+  "GenFig": {"label":"Дизайн интерфейсов"},
+  "GenWord": {"label":"Текстовые документы"},
+  "GenSound": {"label":"Обработка звука"},
+  "GenDeck": {"label":"Презентации"},
+  "GenGrid": {"label":"Электронные таблицы"},
+  "GenTexture": {"label":"3D-текстуры"},
+  "GenAnything": {"label":"Инструменты для работы с ПО"},
+  "GenSolid": {"label":"Твердотельное 3D-моделирование"},
+  "GenArt": {"label":"ИИ-студия"}
+}

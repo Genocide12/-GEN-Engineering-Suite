@@ -1,34 +1,37 @@
 # GEN Suite
 
-Единая инженерная и творческая экосистема GEN. Русский и английский интерфейсы, настольные и браузерные приложения.
+**[Открыть портал GEN Suite](https://gen-engineering-suite.vercel.app/)**
 
-## Проверка с телефона
+На iPhone: откройте ссылку в Safari → «Поделиться» → «На экран “Домой”». Каталог работает офлайн после первого открытия. Это не означает, что все редакторы уже работают в браузере.
 
-**[Открыть портал GEN Suite (адрес планируемой публикации)](https://genocide12.github.io/-GEN-Engineering-Suite/)**
+## Состояние приложений
 
-Публикация пока не подтверждена. Ссылки ниже — целевые адреса веб-сборок, не подтверждение доступности. На портале кнопка включается только после успешной сборки.
+У всех 17 приложений есть папки с исходниками. Наличие файлов не заменяет проверку лицензий, сборок и запуска. Реальные ссылки на редакторы появятся в каталоге после проверки; целевые пути вида `apps/GenCAD/` на хостинге сами по себе не являются веб-сборками.
 
-| Программа | Назначение | Веб-версия | Исходники |
+| Программа | Назначение | Исходники | Веб‑редактор |
 |---|---|---|---|
-| GenCAD | Инженерное черчение | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenCAD/) | [Перенесены](apps/GenCAD/) |
-| GenPhoto | Фото и PSD | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenPhoto/) | Ожидают импорта |
-| GenVector | Векторная графика | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenVector/) | Ожидают импорта |
-| GenFilm | Видеомонтаж | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenFilm/) | Ожидают импорта |
-| GenLight | RAW | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenLight/) | Ожидают импорта |
-| GenPDF | PDF | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenPDF/) | Ожидают импорта |
-| GenEffect | Визуальные эффекты | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenEffect/) | Ожидают импорта |
-| GenDesign | Вёрстка | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenDesign/) | Ожидают импорта |
-| GenFig | Дизайн интерфейсов | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenFig/) | Ожидают импорта |
-| GenWord | Документы | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenWord/) | Ожидают импорта |
-| GenSound | Аудио | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenSound/) | Ожидают импорта |
-| GenDeck | Презентации | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenDeck/) | Ожидают импорта |
-| GenGrid | Таблицы | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenGrid/) | Ожидают импорта |
-| GenTexture | 3D-текстуры | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenTexture/) | Ожидают импорта |
-| GenAnything | Исследование ПО | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenAnything/) | Ожидают импорта |
-| GenSolid | 3D CAD | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenSolid/) | Ожидают импорта |
-| GenArt | AI-студия | [Открыть](https://genocide12.github.io/-GEN-Engineering-Suite/apps/GenArt/) | Ожидают импорта |
+| GenCAD | Инженерное черчение | [Исходники](apps/GenCAD/) | Не опубликовано |
+| GenPhoto | Фото и PSD | [Исходники](apps/GenPhoto/) | Не опубликовано |
+| GenVector | Векторная графика | [Исходники](apps/GenVector/) | Не опубликовано |
+| GenFilm | Видеомонтаж | [Исходники](apps/GenFilm/) | Не опубликовано |
+| GenLight | RAW | [Исходники](apps/GenLight/) | Не опубликовано |
+| GenPDF | PDF | [Исходники](apps/GenPDF/) | Не опубликовано |
+| GenEffect | Визуальные эффекты | [Исходники](apps/GenEffect/) | Не опубликовано |
+| GenDesign | Вёрстка | [Исходники](apps/GenDesign/) | Не опубликовано |
+| GenFig | Дизайн интерфейсов | [Исходники](apps/GenFig/) | Не опубликовано |
+| GenWord | Документы | [Исходники](apps/GenWord/) | Не опубликовано |
+| GenSound | Аудио | [Исходники](apps/GenSound/) | Не опубликовано |
+| GenDeck | Презентации | [Исходники](apps/GenDeck/) | Не опубликовано |
+| GenGrid | Таблицы | [Исходники](apps/GenGrid/) | Не опубликовано |
+| GenTexture | 3D-текстуры | [Исходники](apps/GenTexture/) | Не опубликовано |
+| GenAnything | Исследование ПО | [Исходники](apps/GenAnything/) | Не опубликовано |
+| GenSolid | 3D CAD | [Исходники](apps/GenSolid/) | Не опубликовано |
+| GenArt | AI-студия | [Исходники](apps/GenArt/) | Не опубликовано |
 
 [Состояние сборок](https://github.com/Genocide12/-GEN-Engineering-Suite/actions) · [Реестр исходников](suite.json) · [Техническое задание](AGENTS.md)
 
 ## Требования
 Полные исходники и оригинальная функциональность, независимый брендинг GEN, сохранение лицензий и обязательного авторства. GenCAD Classic 2014 — отдельное сохраняемое рабочее пространство с настоящими командами. Мобильная адаптация и тестирование обязательны. Не считать непроверенные сборки рабочими.
+
+
+Сборка и локальная проверка портала описаны в [portal/README.md](portal/README.md).
