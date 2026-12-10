@@ -97,7 +97,7 @@ impl DocQueries {
     /// Whether File Info marks `st` Copyrighted, read from its XMP on the first read after a change.
     pub(crate) fn copyrighted(&self, session: &Session, st: &DocState) -> bool {
         self.with(session, st, |entry, builds| {
-            *cached(builds, &mut entry.copyrighted, || photocraft_engine::file_cmds::copyright_marked(st.doc.metadata.xmp.as_deref()))
+            *cached(builds, &mut entry.copyrighted, || genphoto_engine::file_cmds::copyright_marked(st.doc.metadata.xmp.as_deref()))
         })
     }
 
