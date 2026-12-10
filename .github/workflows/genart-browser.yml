@@ -43,7 +43,7 @@ jobs:
         run: ./node_modules/.bin/vite build --config apps/genart/vite.browser.config.ts
       - name: Install Chromium pinned by locked Playwright 1.63.0
         run: ./node_modules/.bin/playwright install --with-deps chromium --only-shell
-      - name: Verify the served production build with desktop and 390px touch pixel tests
+      - name: Verify drawing and extracted video pixels on desktop and 390px touch
         run: |
           site="$(mktemp -d)"
           mkdir -p "$site/suite/web/GenArt"
@@ -53,7 +53,9 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           url=http://127.0.0.1:8768/suite/web/GenArt/
           curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 3 --fail --silent "$url" >/dev/null
-          GENART_TEST_URL="$url" node apps/genart/browser/test/entry.smoke.mjs
+          export GENART_TEST_URL="$url"
+          node apps/genart/browser/test/entry.smoke.mjs
+          node apps/genart/browser/test/video.smoke.mjs
       - name: Preserve only the tested build and original notices
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

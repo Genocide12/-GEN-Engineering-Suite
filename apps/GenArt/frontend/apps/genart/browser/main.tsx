@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type Konva from "konva";
 import type { Node } from "../../../libs/components/pagedraw/src/lib/Node";
@@ -213,7 +213,7 @@ function Editor() {
     setStatus("Фигура перемещена.");
   };
 
-  return <>
+  return <div className="draw-shell">
     <header>
       <h1>GenArt · Локальный холст</h1>
       <p>Рисование на устройстве. ИИ, аккаунты и облако в этой версии недоступны.</p>
@@ -305,7 +305,22 @@ function Editor() {
         fillParentHeight
       />
     </main>
-  </>;
+  </div>;
+}
+
+const LocalVideoFrames = lazy(() => import("./LocalVideoFrames"));
+
+function GenArt() {
+  const [video, setVideo] = useState(false);
+  return <div className={video ? "genart-shell mode-frames" : "genart-shell mode-canvas"}>
+    <nav className="controls modes" aria-label="Режимы GenArt">
+      <button onClick={() => setVideo(false)} aria-pressed={!video}>Холст</button>
+      <button onClick={() => setVideo(true)} aria-pressed={video}>Кадры из видео</button>
+    </nav>
+    {video ? <Suspense fallback={<p role="status">Открываю режим извлечения кадров…</p>}>
+      <LocalVideoFrames />
+    </Suspense> : <Editor />}
+  </div>;
 }
 
 const root = createRoot(document.getElementById("root")!);
@@ -313,5 +328,5 @@ if (!document.createElement("canvas").getContext("2d") || !HTMLCanvasElement.pro
   root.render(<p role="alert">Для локального холста GenArt нужен браузер с Canvas 2D и экспортом PNG.</p>);
 } else {
   loadCanvas(null);
-  root.render(<Editor />);
+  root.render(<GenArt />);
 }
