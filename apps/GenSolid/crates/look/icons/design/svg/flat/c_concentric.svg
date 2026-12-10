@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>c concentric</title>
+  <path d="M 54 32 A 22 22 0 1 1 10 32 A 22 22 0 1 1 54 32 Z M 44 32 A 12 12 0 1 1 20 32 A 12 12 0 1 1 44 32 Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 32 30 L 32 34" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>rect rounded</title>
+  <path d="M 18 14 L 46 14 Q 54 14 54 22 L 54 42 Q 54 50 46 50 L 18 50 Q 10 50 10 42 L 10 22 Q 10 14 18 14 Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

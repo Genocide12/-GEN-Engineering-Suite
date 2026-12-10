@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>ws drawing</title>
+  <path d="M 12 8 L 40 8 L 52 20 L 52 56 L 12 56 Z M 40 8 L 40 20 L 52 20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 20 30 L 40 30 M 20 38 L 36 38 M 20 46 L 40 46" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

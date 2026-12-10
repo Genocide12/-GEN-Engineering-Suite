@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>construction line tangent two</title>
+  <path d="M 26 22 A 10 10 0 1 1 6 22 A 10 10 0 1 1 26 22 Z M 56 34 A 12 12 0 1 1 32 34 A 12 12 0 1 1 56 34 Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 10 32 L 20 36 M 28 40 L 38 44 M 46 48 L 54 52" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

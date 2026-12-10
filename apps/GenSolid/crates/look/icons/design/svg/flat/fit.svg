@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>fit</title>
+  <path d="M 8 22 L 8 8 L 22 8 M 42 8 L 56 8 L 56 22 M 56 42 L 56 56 L 42 56 M 22 56 L 8 56 L 8 42" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 20 20 L 44 20 L 44 44 L 20 44 Z" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

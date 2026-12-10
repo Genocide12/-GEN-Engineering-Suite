@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0; independently authored GEN artwork -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>mesh body</title>
+  <path d="M 10 20 L 32 8 L 54 20 L 54 46 L 32 56 L 10 46 Z M 10 20 L 32 32 L 54 20 M 32 32 L 32 56" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 10 44 L 32 32 L 54 46 M 32 8 L 32 32" fill="none" stroke="#236ead" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
