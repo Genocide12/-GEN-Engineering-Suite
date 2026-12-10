@@ -1,0 +1,164 @@
+{
+  "app": "GenDesign",
+  "upstream": "storytold/designcraft",
+  "commit": "1b1ef639461b73864cf7ba3652dd7112f5962762",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "d543d31e3120c64b70abc77cfadcbdc2249c78de1c8efa2e3d62540bb79de816",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "14c52cc542aaa05e644725502cb5575e1e43653813ea13d8d5b879fcb9c177fb"
+  },
+  "upstream_tree_files": 1032,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "aa0748190f23d2a052bbe2c31ab8b86060d1059d",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/designcraft-1024.png",
+      "upstream_blob": "1d5a44cde293f18426ee4af0c70b8661541ae6db",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-macos-512.png",
+      "upstream_blob": "46655217fcc2f301962f50cf9efb74821eaf768f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-nightly-1024.png",
+      "upstream_blob": "dcdb7d0c72b9fa9297440c47e66b671f0eac1416",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-nightly.icns",
+      "upstream_blob": "4c2d9ce1979cce5c68046de64484584319ae1f78",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-nightly.ico",
+      "upstream_blob": "4254fe81116f3c2562681698627a28553ff134c6",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-nightly.png",
+      "upstream_blob": "279fc86fc90bc1bfa7b6d76c8144be6a1371a1c9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft-small.svg",
+      "upstream_blob": "80d1dcfe6f8f5e1de3e446c004e34c47776aba85",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft.icns",
+      "upstream_blob": "3e32c2927f82a5b38a4a9ba55dce6d348154743e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft.ico",
+      "upstream_blob": "cdbaa533e95c6761902df6c139474aaaa9a280a0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/designcraft.svg",
+      "upstream_blob": "05d05db453d8f4f44b0d4657d24cfb66fa1c5fc2",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "02b2b782b3ce637be7dc5c989f3fc2fe26a95959",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "d08780c23ca33a81056566b230fd900abb2e4f90",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "77e03ab8b0a6d5a109dff45225e6db72be52e930",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "89a2bad3bb9a2583fe51a0ea3afd1f8c1bea6887",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "bd951404b61587b0a71a86bc201a73af53a90650",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "5bee383bf076100baa4ee5abf6d9095d6c965910",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "a6c59aca1c7e2a836045de89394370f7009e1ffb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png",
+      "upstream_blob": "9e3afe37c684fbe112dd0bb19e48ca0b2b162711",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.designcraft.svg",
+      "upstream_blob": "80d1dcfe6f8f5e1de3e446c004e34c47776aba85",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/designcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/channel.rs": 4
+  }
+}

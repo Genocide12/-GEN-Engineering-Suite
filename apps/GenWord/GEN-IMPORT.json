@@ -1,0 +1,159 @@
+{
+  "app": "GenWord",
+  "upstream": "storytold/wordcraft",
+  "commit": "bdc7fc614bc86e0a6967605851a62e9bcc60d1a6",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "fc257de83c44ae49e4aad1cf777b886794be3ac9c8d00c010ef55935d5bbeba5",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "b61ba32c5932f0ddd744ba0d93efb6e4b7045e257a9ebc2c8bc741f89a2c4958"
+  },
+  "upstream_tree_files": 1477,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "55a3b09ff3caa01da5ae48ce03a011b0d455acb2",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "35bb5e03bcf42b923b361e7afd3047b242c6141b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "c7b1794e7857e1bd667aa8e8280dbf62f56ee4f0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "604f1374cee6e5d55814da43f2f1e5e09fec4fd1",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "fe4bc13e5f8c9c8926dd3519bb03870f9b96a758",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "09faf103c7633d5ff8116086970badbfc2c67564",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "576730e9b83ffc72618f1a6ac4612a2ab2331803",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "ba85ab6b011b8937e5b1e5e501df08ac12f12e66",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png",
+      "upstream_blob": "9c92c68f24f01292dd8dbefc5fcbdbb3ee6f6354",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.wordcraft.svg",
+      "upstream_blob": "e46f26f611fc81cb028aaffb1fd6a53154e63534",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-1024.png",
+      "upstream_blob": "f458131acb15746edcef54a4d16f20cfa4d69c25",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-macos-512.png",
+      "upstream_blob": "ee9d6700409f55244e4bfc2efe33097fcc361df4",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-nightly-1024.png",
+      "upstream_blob": "f4f42a894b7b400412c9368bb0caed6a4fbbedc7",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-nightly.icns",
+      "upstream_blob": "97378e1999e2bf435e20ca728e9f8ebba963239c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-nightly.ico",
+      "upstream_blob": "758321573773dace4f4fea98d0959f9aa302966b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft-nightly.png",
+      "upstream_blob": "1e467c71541d775849b9f2833c9fc3ad0737c78d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft.icns",
+      "upstream_blob": "2dbe3f4689f72e05653036f25ad813cfb1ac7206",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft.ico",
+      "upstream_blob": "1f55672a17af23fa8a99dee7fa8e5c2cf136cdf0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/wordcraft.svg",
+      "upstream_blob": "e46f26f611fc81cb028aaffb1fd6a53154e63534",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/wordcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 4
+  }
+}

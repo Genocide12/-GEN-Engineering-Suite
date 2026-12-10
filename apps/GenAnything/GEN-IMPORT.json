@@ -1,0 +1,128 @@
+{
+  "app": "GenAnything",
+  "upstream": "storytold/craft-anything",
+  "commit": "c4412fce8bdec458df093e0e1fcd2a2090105159",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "777b5f0c65bd9c289cb234e32857b594745d5c76d613034870aa05bd00d32622",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "408ce7d8eccc892f456ff35cde631686347e4c21e44a46242c71a05a361b1719"
+  },
+  "upstream_tree_files": 1335,
+  "excluded": [],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/craft-anything-1024.png",
+      "upstream_blob": "08888f5302ea65d4f2fae61a331a206fcf92de7c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything-nightly-1024.png",
+      "upstream_blob": "22b095a39a16a365a4e71f5ce637b1fc90797c27",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything-nightly.icns",
+      "upstream_blob": "013ea9f7492d6f28d6d9335114e47e641b85cd59",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything-nightly.ico",
+      "upstream_blob": "9b79acdd1d49d976ab19a418f9360df88ce35c26",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything-nightly.png",
+      "upstream_blob": "797caaf45cc7c5212b2627dc740afd9ed3a8f0fa",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything.icns",
+      "upstream_blob": "b9f3c1452ad882a9fb36982aec239f2fad068947",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything.ico",
+      "upstream_blob": "81c1b1c3729984ec42d79131fd3a7fa1dcdc8193",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/craft-anything.svg",
+      "upstream_blob": "dd82d55b83182028b05b8102ecda77e061bde9bb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "fd44e08b4246aa5828541214eefdd8cb34e80320",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "ea7f7c9c1e1656c059affe5ee6bd930cbd240d52",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "b77ac35fdc66a126ffa33251b1ef817d5234f478",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "929694c6458e70f914bbf16adabb1d3109099ef2",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "3ef5b2b268047c3ff09f0f33164bbe5a47059f84",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "b3e14343906b7f5c45c14da780a991d9e6ed1ec8",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "41523a91abd80801048b1101277880a59ca69d6a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png",
+      "upstream_blob": "4d9160f6e04f2fb729e3580572ac437d8c4aa64b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.craft-anything.svg",
+      "upstream_blob": "dd82d55b83182028b05b8102ecda77e061bde9bb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/craft-anything-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "apps/craft-anything/src/main.rs": 2
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "app": "GenPhoto",
+  "upstream": "storytold/photocraft",
+  "commit": "06a57cda74baa77ebc496e8cda963639177747f8",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "1c7f55355e7d821f9ae1071639d6d58f57480d65128715d409f0da79acff6d64"
+  },
+  "upstream_tree_files": 4709,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "d44682abe03b8e832e17c759f24e64c358ace1dd",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "9f65c1fec187ca68da6c9c63ec71c49e23fb494e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "02e1b9886a44129d44cf9e300addba61dadb6feb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "4b321d2bf544aedbaf18e8266f2656d43c9ea568",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "b707a2fa9151c88fb4ef39845bcc1a773e1b9fe9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "3694573349af09b976030168820c37f9e08756b0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "d2ed2d865eaf50ef0be8368ca0af79d6bdb8653f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "ba0bee419e68f0437cb6a45c3c4fbb3badaad8d9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png",
+      "upstream_blob": "b5cbfd4fa0710fab7b37f2c9a35f56f97d2e3b84",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.photocraft.svg",
+      "upstream_blob": "eaad69540a00e178c060564f440e49b067592a87",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-1024.png",
+      "upstream_blob": "b2f2081ec6cac812a4167042933f661ab4b416d0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-nightly-1024.png",
+      "upstream_blob": "7d061a7f95b07bd2a0e78f2e895a8fc04c057638",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-nightly.icns",
+      "upstream_blob": "4e567c14a0e1a10a67cc5161a37e92c8a6f386a3",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-nightly.ico",
+      "upstream_blob": "cb81b1913346e936caa3ea32ce9da9b10dcc0b0c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-nightly.png",
+      "upstream_blob": "c4eb18dd8090b222d113454f196b30dfe833b226",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft-small.svg",
+      "upstream_blob": "eaad69540a00e178c060564f440e49b067592a87",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft.icns",
+      "upstream_blob": "650c73252ac38f764cb8df475d9e83d9173953c2",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft.ico",
+      "upstream_blob": "7d4d947f11c2dcd604e208163bb3ab9c5faf7fb3",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/photocraft.svg",
+      "upstream_blob": "595cce74eb69ff01502f36fcf752f6559c6feb12",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/photocraft-web-boot/index.html",
+    "apps/photocraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 2
+  }
+}

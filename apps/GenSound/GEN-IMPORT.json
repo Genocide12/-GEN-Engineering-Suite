@@ -1,0 +1,158 @@
+{
+  "app": "GenSound",
+  "upstream": "storytold/soundcraft",
+  "commit": "c0d845569a76e98950e6077b838ebb6ae3795055",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "6aff3a3f0d8eb4c2d4fca151a00cdf26d8ff3020889402a453381a12dba3381e",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "c63606774461e0513655ebaad4896e31a5199c22916fe2690540954f0ff3cbaf"
+  },
+  "upstream_tree_files": 664,
+  "excluded": [],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "17d2540821647a3b98a4d57441f5cb4c6942975d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "2be864088371c08544affee724fdc145a1ebc816",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "13a89fb8fc6f72e3843ca9c6074c787df47294c3",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.soundcraft-nightly.png",
+      "upstream_blob": "eaa8984d7c0b637f66e9c15f112f80343b2fc76d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "080df61848cf6b94809d5e639650c9c8ae6286cb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "e6448b875982ef8aa4008215ba108aa6e67328ff",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "d3be101b4ae4ce4821a3f257331dd02d996acd1f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "2ec6bf92f8194b0066a0b92af70f2c1520336fc4",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png",
+      "upstream_blob": "8029709ddb00142b6791bcc4da9e363dc415881d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.soundcraft.svg",
+      "upstream_blob": "2828853944ef4754904e542f4423fa6e8f859525",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/icon.svg",
+      "upstream_blob": "2828853944ef4754904e542f4423fa6e8f859525",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-1024.png",
+      "upstream_blob": "1bef16b416da084d2a5c48774e4beb571ed3581a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-macos-512.png",
+      "upstream_blob": "b360ca843f86940aca7ac0d69a7c23b4b9a12d96",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-nightly-macos-512.png",
+      "upstream_blob": "b40aaad8f6d74941497e61d4ebd59e75e90d4b94",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-nightly.icns",
+      "upstream_blob": "d86c9a9e1bb3754a470cf6fc62a7d6e52ab778ed",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-nightly.ico",
+      "upstream_blob": "e2bd0a879f52d4f80437d55017873d0869fd4ea7",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft-nightly.png",
+      "upstream_blob": "74f784cf395b019964dcb4ecb0757e3532c9fd84",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft.icns",
+      "upstream_blob": "8c1dd3ddde070c46543910b7ead12caa3f0f7543",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/soundcraft.ico",
+      "upstream_blob": "c9afa388614d3b3bd5ebb015272f6f0a7f1680bc",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/soundcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 2
+  }
+}

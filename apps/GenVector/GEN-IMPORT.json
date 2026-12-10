@@ -1,0 +1,158 @@
+{
+  "app": "GenVector",
+  "upstream": "storytold/vectorcraft",
+  "commit": "072d5641ec8ff090b03ce0a3457f4caaab4135a6",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "8b6025dc4b707e0fb08b9c2054096f1be3ae61529399aa2c348dec676562dc71",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "de6fff4a0bcf223b7055095a19fd76d3d99e9eda5c88c59fea5faeb92916dd5a"
+  },
+  "upstream_tree_files": 3575,
+  "excluded": [],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "2057053c09bc633a33cec0d79ebc9cfa80fbd33e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "dc3090ef950b2735ea469f34cb40cae9a167c74a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "65c4c6e331c4a835ba37a03a3f9f964327710cd0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "3bc6c9785628195a9af1a7307c98877c3ebe65d9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "78c962a75bde527705ab1a82faf9e605d279b0fa",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "6c96eebced9b8e94adabef8c074669c86b3214ee",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "808d8c92062a745bb28b21b7bec4e680d7b01336",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png",
+      "upstream_blob": "fa83b0f94b7e19eaf1496ac500f5f7d9eeb6115a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.vectorcraft.svg",
+      "upstream_blob": "5f71e239e0ccb4969e6e35a102b6a30b0c9c9379",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-1024.png",
+      "upstream_blob": "23d365f9b90cc7252b9165746337529334713700",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-macos-512.png",
+      "upstream_blob": "697eaf14bbe6a4234ffa303f9a3d384faaa3d243",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-nightly-1024.png",
+      "upstream_blob": "50306035429a3cf06bcee80e6e6fd1371e49e9d1",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-nightly.icns",
+      "upstream_blob": "a178e9402895339b767f1b00658317554fbef03f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-nightly.ico",
+      "upstream_blob": "cee08bd3a3a8b973eaccfd080bae728c99101440",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-nightly.png",
+      "upstream_blob": "09b274760677f8fde3997bb448c7c4856deadd3c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft-small.svg",
+      "upstream_blob": "5f71e239e0ccb4969e6e35a102b6a30b0c9c9379",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft.icns",
+      "upstream_blob": "6ab6cf545154ecf42ad3a77a9c08d8b4d1e08dfd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft.ico",
+      "upstream_blob": "5ad4ba61244a64ef95b521fcf6e3299a42f38ee6",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/vectorcraft.svg",
+      "upstream_blob": "d84b2739cef2911ddbf63dccaacf39c623de81bd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/vectorcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 2
+  }
+}

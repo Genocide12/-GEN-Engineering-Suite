@@ -1,0 +1,2695 @@
+{
+  "app": "GenSolid",
+  "upstream": "tangency-labs/solidcraft",
+  "commit": "fc7452ef5549538d1b37c8652123437a98b7f14b",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "1a26c1e94401d5d221896c74dd1c58d227edc64516da95aaac6f675567c8af63",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "ae5dd323836a3a0f5bcad42ad0ad54525c0e1570bfb94c800726c12730aef288"
+  },
+  "upstream_tree_files": 18689,
+  "excluded": [
+    {
+      "path": "assets/icons/app/macos/exports/Assets.car",
+      "upstream_blob": "6cf5b24ccd9eafbf9373af02624baf663beed3b1",
+      "reason": "Upstream compiled/Apple authoring brand asset covered by LICENSE-BRAND"
+    },
+    {
+      "path": "assets/icons/app/macos/source/SolidCraft.icon/icon.json",
+      "upstream_blob": "610452ae893e386ebd753c2279cb8fd35ea44367",
+      "reason": "Upstream compiled/Apple authoring brand asset covered by LICENSE-BRAND"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/agent_link.svg",
+      "upstream_blob": "ff496e985debd6a474cb3b1b1cb4aef205d2d0e5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/ambient_occlusion.svg",
+      "upstream_blob": "76f44eacf8e25a53c4117c718622a8e5b7fbd701",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/assistant.svg",
+      "upstream_blob": "ccbfcd03f70e6565ab40ffe3a42a2f86f00c03c3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/briefcase.svg",
+      "upstream_blob": "9ff8eaf49ae7bdd335f36e807b0a5c7f35b3e569",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/bug_report.svg",
+      "upstream_blob": "650d81c06f6fd21447cb98f1c5bc3f0e1fb7c283",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/chevron.svg",
+      "upstream_blob": "d27f945b3a23086106dc643bbc90f78774de6ab6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/chevron_right.svg",
+      "upstream_blob": "e07c0d022fa5a2ebf3d6c645c6ac532d7070c4e2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/close.svg",
+      "upstream_blob": "b2278302f65acd00fc8fd1632a0a576d6b33f385",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/disclosure_closed.svg",
+      "upstream_blob": "33f723348aed8c30c2148d9a8e8756160d9bce42",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/disclosure_open.svg",
+      "upstream_blob": "ce48c1db7fe176f5ec1f3646722c1b7e9ec051f2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/discord.svg",
+      "upstream_blob": "4f3b54c7487fa454a18621cd6f98b0e05d39675f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/display.svg",
+      "upstream_blob": "7df9ff33f87343f933cc30219ce5e1376c8d3152",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/export_tray.svg",
+      "upstream_blob": "f37257fc5145c21ef0c3c8b4a914741278791c96",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/eye.svg",
+      "upstream_blob": "4f6920ad49d532a5a5916dca3d9db95a11c69032",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/find_kinds.svg",
+      "upstream_blob": "9d01b84f11a0ada3079b315b4d291aeee689a6b7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/fit.svg",
+      "upstream_blob": "cfbfe42ac2b360fe96350672a9d6fc573223b58f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/folder.svg",
+      "upstream_blob": "d631c7a2a35bc89658eeed111cbed68d0b1e04e7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/grid.svg",
+      "upstream_blob": "c74820ee8d881c38f34d5d879a1466fe8cba3176",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/ground_shadow.svg",
+      "upstream_blob": "ea5d9154b69db811d77394b6cce8f9690d2f4ca7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/help.svg",
+      "upstream_blob": "dfdbb9b0f33ac987354d2436686000496aa68c00",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/home.svg",
+      "upstream_blob": "c64c7fb0bd91c3855f831f6e16c8a7b09b997e8a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/import_tray.svg",
+      "upstream_blob": "474cab3ff606aa34dd4f06f63921d2f2d898f95c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/isolate.svg",
+      "upstream_blob": "638edaababd7a471f4bd361395fdb64c9d26b483",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/kofi.svg",
+      "upstream_blob": "dd332631f44981c5165628ad6d541ad4c820548b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/link.svg",
+      "upstream_blob": "6748e81712bfb61b87269aeebbccb71c8561d177",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/link_broken.svg",
+      "upstream_blob": "cbbfb79c39e453de4e67ad74856fe90747b8db39",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/lookat.svg",
+      "upstream_blob": "3fcab4227f2043de039275728008cd9ef1bf2a19",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/moon.svg",
+      "upstream_blob": "1858aa776a9ebc56c4ff0f73ef84d350bc560729",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/nav_settings.svg",
+      "upstream_blob": "6c9808669b3a3c0b1af7ba26d82f2a634cf9507c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/orbit.svg",
+      "upstream_blob": "d7bf880e0990227d80ae59bc703a9f7f058217eb",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/pan.svg",
+      "upstream_blob": "570cde41446ecf861f042439920bc7058a95bb34",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_dock_bottom.svg",
+      "upstream_blob": "e9ce27999be4235c7306154392666664c09e6b37",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_dock_left.svg",
+      "upstream_blob": "74354f6f3fa6c3ee1eb3834755ad149fd832c177",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_dock_right.svg",
+      "upstream_blob": "10b3ac24d570f5e9168e5647979d9cbffb53d594",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_float.svg",
+      "upstream_blob": "328994087b42e8ef17b02592fdd6adb6741b483f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_popout.svg",
+      "upstream_blob": "adb7172a970e883dab37032a307c95977542aa3a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/panel_reset_height.svg",
+      "upstream_blob": "059d64be746f4c63528cf6cce88f94222c741a30",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/perspective.svg",
+      "upstream_blob": "e961717d9185bcf9666073e378d898720e8277ea",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/plus.svg",
+      "upstream_blob": "ff70459a2f8e677e4048af99258b504352512618",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_appearance.svg",
+      "upstream_blob": "7b2de0a200a8b3dcafea6416f030770b90d5905f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_assistant.svg",
+      "upstream_blob": "e837db5f2daa314cf1e5658e17fc7dc838a42ce7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_design.svg",
+      "upstream_blob": "d7779761b5e8d013a7e4fef52aa21d97c6d2420e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_general.svg",
+      "upstream_blob": "2af3b23876cf099e9502312412e979ebdbf2ebf3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_graphics.svg",
+      "upstream_blob": "6cebe6617a6f3f25cb18b6120688b8fb5ec028b1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_layout.svg",
+      "upstream_blob": "33e4fa587f13dc7d2da484ba16aa6a53fe76625e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_mouse3d.svg",
+      "upstream_blob": "718f48a1df3ab094c2ae7eadc3c62b2b18f7eadb",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_navigation.svg",
+      "upstream_blob": "19710896539ee5bb88621c03990298b5859d634d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_pen.svg",
+      "upstream_blob": "3436dab04ddb0f61543c7ef6a7e6319b379e26e4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_plugins.svg",
+      "upstream_blob": "9de1501d9afd65bc76b0693047b2c921614a3ee5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_shortcuts.svg",
+      "upstream_blob": "063bc7585b4606da8482d625c7777c4411c64bd5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_sketch.svg",
+      "upstream_blob": "3a3dc7a875f547e97a95527d7c406fb64f3ea11f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/prefs_tools.svg",
+      "upstream_blob": "41b8612a7b6edeeea3cc5c3ce7d1a72517e4680a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/redo.svg",
+      "upstream_blob": "9b276229421c9317d895f5e282272fd76f05778f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/reload.svg",
+      "upstream_blob": "6e607cf84707681fa11100c8f7a14e164afc1378",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/reset.svg",
+      "upstream_blob": "99c665533d0ee63722bfb66dd583b14e6070c6aa",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/review_mark.svg",
+      "upstream_blob": "064a0013dc306df5f718dfbf82cf0ceb5e85a9fe",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/save.svg",
+      "upstream_blob": "32572002cf2b3a91dd899fc8bc2aa3d795d9df4b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_bodies.svg",
+      "upstream_blob": "5748a26f49a6f00047f2bbe0d48256600cb53270",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_components.svg",
+      "upstream_blob": "8d93bf9b9bb84d39ad8415fcf2da86179901f2fe",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_faces_edges.svg",
+      "upstream_blob": "4cce2bc5b4fd39619bbaf36f064bd138bba86c92",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_features.svg",
+      "upstream_blob": "049f7dcf1e3c8aac50f2c7a58443a6c0092735e9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_parts.svg",
+      "upstream_blob": "21dd8ae49ecba5823bcdf19c0ffd61a1cc6e1965",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/select_sketch.svg",
+      "upstream_blob": "518323fea1a07a3180721b74b89e162b2c51a1ce",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/send.svg",
+      "upstream_blob": "93a9a39739967e2c86c809eaa6dadff258834793",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings.svg",
+      "upstream_blob": "9fea685b5b3529850d65af8f796958a67a8d592f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_keyboard.svg",
+      "upstream_blob": "9a21a1ff8bdd239aa0a3144cb6959e14bcaeaaa8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_monitor.svg",
+      "upstream_blob": "6dab2d49e20fcf1ecc4410e6365f3bc0ac23cf33",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_mouse.svg",
+      "upstream_blob": "8a2d20ed9e70ec1151637affee1a42ddbe069620",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_palette.svg",
+      "upstream_blob": "3265a83675c7e5aeb581b22afc2f660499d49960",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_plug.svg",
+      "upstream_blob": "9b26c2d20c9a7a2837ce670bd94a71994e3e3a84",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/settings_profile.svg",
+      "upstream_blob": "0546b069eac7aa6af1afbdcfff6853eb9b0c3b1d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/shield.svg",
+      "upstream_blob": "beaacf03a0a0dec6664658fc3cc0e5289221125c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/sort_by.svg",
+      "upstream_blob": "0ef07b34795019c9ab86833df16659afabe75c07",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/spin.svg",
+      "upstream_blob": "d673a0efc77c2a652ca37c07c48340026f4637d4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/status_pin.svg",
+      "upstream_blob": "ef1d0759fbb02cba1cdf2e1a2b0680e0f9349c20",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/stop.svg",
+      "upstream_blob": "20cdd5375fadb6570e43b1dfc3a9bebf76a5db37",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/style.svg",
+      "upstream_blob": "268a5c463a79f3eb324724e68d8022f786bab115",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/style_hidden_edges.svg",
+      "upstream_blob": "8bbeb5cbf2d7bdf8625717639be7f3468b7e57d6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/style_shaded.svg",
+      "upstream_blob": "34d9aaf1a91b0044ec708ceab7cb1cf7cf00484b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/style_translucent.svg",
+      "upstream_blob": "48924b04d149d54c4168b16dd9508e7cb3d2629a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/style_wireframe.svg",
+      "upstream_blob": "c0a9712a53579673b3e83862194c51d0ca578a2e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/suppress.svg",
+      "upstream_blob": "3a7b168577bfc47d4188aea125f2bba47228c516",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/undo.svg",
+      "upstream_blob": "ba35691a39fb86cbd777f4c91ee81c3692577c1c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/unisolate.svg",
+      "upstream_blob": "a3bf3b092864e85fd1a8be246afc27ad71c25615",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_both_sides.svg",
+      "upstream_blob": "c334b72565425518136d65640d3711630a9d41ec",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_corner_mitre.svg",
+      "upstream_blob": "f749103ab5125e95133a9c48bc2da3fdea0f389d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_corner_wrap.svg",
+      "upstream_blob": "96e29e61b2a4dad0979762a8a01ea808a697311c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_end_rounded.svg",
+      "upstream_blob": "b4111c2ce1b204c2ce1b5f8a31d3f543e9be8adf",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_end_square.svg",
+      "upstream_blob": "98c317075b1afe80bb85ba3df70457ce1e98e0f0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_end_tapered.svg",
+      "upstream_blob": "917400d7fbc72abcede3ced3113347288181f08f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_extent_chain.svg",
+      "upstream_blob": "a63ee02be2adc68d4b82ae04f9752992bdf294b0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_extent_staggered.svg",
+      "upstream_blob": "9def797c39a39560117351e91b21c015ffc373a3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_face_blended.svg",
+      "upstream_blob": "fdf200ca7f4ce85c4fc611b5b6b0bb9998d9e00c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_face_concave.svg",
+      "upstream_blob": "ea32d2b3c9bb02292cc38c430023843e8eedc310",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_face_convex.svg",
+      "upstream_blob": "8dd1a45b581bb8ee4dd3e79fb33c9f4bd11f3ada",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_face_flat.svg",
+      "upstream_blob": "2f27572ed4f67bb2f31bde1bb7b23a80448d6afd",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_flag_all_around.svg",
+      "upstream_blob": "a29c443d129fca4b7924cbd58396b5c6157ce291",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_flag_field.svg",
+      "upstream_blob": "870b07c0bf6cc50265691e2410057d5e44bf8073",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_flag_tack.svg",
+      "upstream_blob": "e067c36a497d7181a24d65b2361bbdf71441ff6c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_flip_side.svg",
+      "upstream_blob": "fe3812f8d4989217b30574000d680fa517bec160",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_show_passes.svg",
+      "upstream_blob": "c3a31c812f3975725881e4d493f3e00d032448d8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_show_penetration.svg",
+      "upstream_blob": "b904f3e47185814444c63e555c304708aa0ef65b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_show_section.svg",
+      "upstream_blob": "887a9ae68a0bce1619525d09583afdf87e7bcc66",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_tangent_chain.svg",
+      "upstream_blob": "e2a4fa87a08bf5697d2d964ca89ef183d4508764",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/weld_tint_concave.svg",
+      "upstream_blob": "e9e4f4b8505d1dc1035649fc26a3c33df87ee768",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/window_here.svg",
+      "upstream_blob": "2dfef28cebbaeb6ddfaeda7cf8306512dc615aee",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/window_other.svg",
+      "upstream_blob": "da3775ce17edfd4f324f266b5bebd6526fba3c64",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/flat/zoom.svg",
+      "upstream_blob": "487f944eb3ae22f0d2bdb8e3dba3ecfc803f8789",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/accessibility.svg",
+      "upstream_blob": "a808397c212cbc841026dcd6e55248ca8c0d0c44",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/activate.svg",
+      "upstream_blob": "67f2d66db80efc74d7520654a799c20819679869",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/agent_chat.svg",
+      "upstream_blob": "e3994b585fbc4c141bbf766941513df604454b12",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/airfoil.svg",
+      "upstream_blob": "da87d1e05c01db16a9dc34875d75abdc183cfe5b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/align.svg",
+      "upstream_blob": "e40320286b0c302b5509154b850aa83122ba5aae",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/appearance.svg",
+      "upstream_blob": "d7284792d3e4bdfb9131263d7968fa17a9179fe5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/arc3.svg",
+      "upstream_blob": "f1fa9a01c3ec6a0b9146b512a7ec510e494ff172",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/arc_center.svg",
+      "upstream_blob": "3de7407947ab3dfea774558708aaffcfc6d61369",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/arc_slot.svg",
+      "upstream_blob": "d97638ebc0b356096e584c1108117a81e7bba268",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/arc_slot_center.svg",
+      "upstream_blob": "d1cbd5f3928f0227b87f4c88a25af3f08d1685ae",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/arc_tangent.svg",
+      "upstream_blob": "efb3ba4010b21b86785e42fc958313aa7448e975",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/as_built.svg",
+      "upstream_blob": "3866fdc49c9c7f39494bd889f0a44e7a148c9953",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/auto_constrain.svg",
+      "upstream_blob": "e94ced667e24b38bb6b71886dbb7ec352a9d278b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis.svg",
+      "upstream_blob": "6090eb91f6cf688bb11bd39dc22ba1644c1b73f5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis_edge.svg",
+      "upstream_blob": "e73230c5fac8e582d2370ead86d3fe32e51dac22",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis_normal_to_face.svg",
+      "upstream_blob": "aa60b7a8da873cd592a34697894b49e154b3c60d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis_through_cylinder.svg",
+      "upstream_blob": "aff71da05a5d1663b234f9e5d34f63c9f60542ae",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis_two_planes.svg",
+      "upstream_blob": "91985f13f6892ba3326e466079aa1bd4c1064d9b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/axis_two_points.svg",
+      "upstream_blob": "68accf36b752bc0c42a9361065c776e8ab79b82c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/bendtable.svg",
+      "upstream_blob": "4f52a3a4e4f4af27060b0fea498baf1936e63ed1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/blend.svg",
+      "upstream_blob": "8dd2529fcaa26fd7da0e67653c2a4c1b20c9abd5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/blend_surface.svg",
+      "upstream_blob": "807fb4d6386ec97bb6c1fa88e1e827dee4089d30",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/body.svg",
+      "upstream_blob": "7b4cd614214fd33a8c66ebc20482b521c4d54f87",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/boss.svg",
+      "upstream_blob": "0468f7a14e2bc7b0a8e8d476322c00bc78c515b9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/boundary.svg",
+      "upstream_blob": "11230c77a00fa5cdab91b1bfaf0e323ffd7576b2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/boundary_fill.svg",
+      "upstream_blob": "38746f8b6aff5a3d180ac959aa7283c0f307bee5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/bounding_solid.svg",
+      "upstream_blob": "6816e8d14668b47c979299fa5f6ad0cb821fff89",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/box.svg",
+      "upstream_blob": "f0fd914bb6a1cb0b0ca3f16bb73cb9a8b4c37ae0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/break.svg",
+      "upstream_blob": "43d5f0a88c46e76b46fcdccb373e07d9b9c3dccf",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_coincident.svg",
+      "upstream_blob": "23712c129a104f2c0a3dd04697e85afd18dad87e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_collinear.svg",
+      "upstream_blob": "e074a8bc276aa74403534d9c03b210e4ecc4261f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_concentric.svg",
+      "upstream_blob": "d137b8cfdfcc58a178db6a3d551b9669399e2145",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_equal.svg",
+      "upstream_blob": "e750edba1411494241763e567ddd2a7ba3b9554a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_fix.svg",
+      "upstream_blob": "fce9b3ce30a8c7cf111284edea5fdb825250cdb3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_group.svg",
+      "upstream_blob": "b16da6e5e06f65f3178da30af4ed13da5edf0e5d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_horizontal.svg",
+      "upstream_blob": "2708a4427aee695276be10acc4c8e77e82184cae",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_hv.svg",
+      "upstream_blob": "a0ccfe5e95ad38e588aaaaf9907d839460424ec0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_midpoint.svg",
+      "upstream_blob": "37e09898294378502c39e9e7354a9d10730535f7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_parallel.svg",
+      "upstream_blob": "8462b315193c420713b0f7ce9baa18cb5119d321",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_perpendicular.svg",
+      "upstream_blob": "8b7280e040f90bd86a4eea6f18ba289ee99e4c60",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_pierce.svg",
+      "upstream_blob": "175ecfe2f81df7f56bccd59d92ef9aa1832ee64c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_polygon.svg",
+      "upstream_blob": "fa36be40676de33cc98777c8a093ea904e4c7d46",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_smooth.svg",
+      "upstream_blob": "999f01d21dce75049bb1921dc8bc1aadc0df909f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_symmetry.svg",
+      "upstream_blob": "a3409b6440b02726936e8e1dd15c3b33f1a8a73f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_tangent.svg",
+      "upstream_blob": "5bd8392e8c9db1b69581b38db4df28c7d46bc252",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/c_vertical.svg",
+      "upstream_blob": "86bdb281d755e10de0f30b2e36c6e1fae3c89f5f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/cam.svg",
+      "upstream_blob": "e269dc90900759ef83916bc2109f35b7c7980685",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/camera.svg",
+      "upstream_blob": "1545eb68c392319d9c5bbcfe21520f13c837538f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/canvas.svg",
+      "upstream_blob": "f49d1b5a95179317cf00eb3fc971d763f7fb4a1f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/capture.svg",
+      "upstream_blob": "1b501969a7e72fb2ea72a80189a01065b5c01ac3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/center_of_mass.svg",
+      "upstream_blob": "d3930bd5cd4a9d40dbd034acbf40fddcf7644d7e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/centerline.svg",
+      "upstream_blob": "bd1b7b06d5a762e8f467ea1a28f4481dd7f46867",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/chain.svg",
+      "upstream_blob": "e664be3e82cb6726d9f1222889cd1507caf1420e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/chamfer.svg",
+      "upstream_blob": "ee3201f6f690dde7945504af60d154339adb5a0d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/checkpoint.svg",
+      "upstream_blob": "6e92ede568747155cee8a942d746773c06f44809",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/circle.svg",
+      "upstream_blob": "ad5aa1a292a4340ecc3c5b11473683ab71a65dea",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/circle2.svg",
+      "upstream_blob": "234b1769b3c09b600d972a4298a5b4a6b4f77d9f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/circle3.svg",
+      "upstream_blob": "568409eb5a90e497c28d1b9ff0a0a89b8675384f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/circle_tt.svg",
+      "upstream_blob": "1f1c91729d94fbf9bfbbbfbcd87074ff28cd7cfe",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/circle_ttt.svg",
+      "upstream_blob": "6ef437b880fc752b7f5e4935be86a748fb31f9ef",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/coil.svg",
+      "upstream_blob": "8c99f3da13f008dcfc706a794d4ad4aad2298b8b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/collision_auto.svg",
+      "upstream_blob": "58af229c00021c322aab35702fe78bbb1224b223",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/colored_components.svg",
+      "upstream_blob": "8de0b38dc0c69e67f00ac8e02a28bce3520f36fc",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/combine.svg",
+      "upstream_blob": "ac6b481223aa62e5b890e10765f062363db1dd1b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/compare.svg",
+      "upstream_blob": "3b8a0888381617628e28ab69df2e5d94fbda06f0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/component.svg",
+      "upstream_blob": "a8a234b91a7533587ab96c84d3a91fd8179e07ce",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/compute.svg",
+      "upstream_blob": "6574da73ca97da709529951a2c69793d9cb3d0db",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/cone.svg",
+      "upstream_blob": "d27e0e37c6a953c2783a6be66bf30a15409dd4d6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/configuration_table.svg",
+      "upstream_blob": "5ca3c85d8dc7f367b6a15363dc9f29bc20330ba4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/conic.svg",
+      "upstream_blob": "93fa3aeea12cf5dcaa92ce9f9ed3b4b1a2860155",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constrain.svg",
+      "upstream_blob": "d9ffcdd5435541dfcacd1ded5d2ad427b262bbe5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constrainer.svg",
+      "upstream_blob": "6ce489c11b9a1f573ac8e1516fb6de6b6158e8be",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_angle.svg",
+      "upstream_blob": "35eda533738d3300c26ea44012104ff5ba37ca53",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_concentric.svg",
+      "upstream_blob": "5c5ef0be8aeb12dd415ab949bec6798d2804b7e9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_distance.svg",
+      "upstream_blob": "9fb18cd91790f4a901da57a7e6202f9ed204aef6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_flush.svg",
+      "upstream_blob": "4c2433a46850de6188c01571cf31da4d83ca8784",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_insert.svg",
+      "upstream_blob": "36ff2308a882e659189891e5e2187fdd189b279e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_mate.svg",
+      "upstream_blob": "42d2c5bb4b0c6f5dafbb54feae2b79fd86fea3fa",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_point_on_axis.svg",
+      "upstream_blob": "bdee9423f3d668fa9fe6ee6335efc268c468708e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/constraint_tangent.svg",
+      "upstream_blob": "4a7a90492e5955789301c81df7df9a5d2786f2a4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction.svg",
+      "upstream_blob": "bae8ebc36b382d88d093e09fb742703866f9052f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line.svg",
+      "upstream_blob": "6f511bed97b7faf8c26cdae62ddf9d9fd840ef70",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_angle.svg",
+      "upstream_blob": "44924321383c8d2a129048bc4c1cf89b6b9a45fc",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_bisector.svg",
+      "upstream_blob": "a6d1198088a44830b504c01d1c256598f282d419",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_horizontal.svg",
+      "upstream_blob": "9db9affb38bfb10ce39e7d9000258d972e2501e4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_parallel.svg",
+      "upstream_blob": "aa8ff96d0df61523e01d1fbfbc9233c05aa228e6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_perpendicular.svg",
+      "upstream_blob": "93f6d4b93fb821b5b0e357e73fc483bf7c52164d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_tangent_at.svg",
+      "upstream_blob": "b8ee5abc931ae20e01440247356a22de0b090071",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_tangent_external.svg",
+      "upstream_blob": "7c584cef8977591596b8291fa311b8143f337454",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_tangent_two.svg",
+      "upstream_blob": "cd6b84547f096f68486e7a88a2e4ec089c976129",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/construction_line_vertical.svg",
+      "upstream_blob": "67001285ee6b69f8bae936c6d50e08251946b4e4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/contact_all.svg",
+      "upstream_blob": "e72891017d6dc1f6509f5786bf37d29df8ed1489",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/contact_new.svg",
+      "upstream_blob": "5f330d34cbb4817079623a122541c9b074de96df",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/contact_off.svg",
+      "upstream_blob": "0d52a32118caca2bcca4d46e4fcdd0a4ade28231",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/contact_sets.svg",
+      "upstream_blob": "58e4d266906d9ab85aee29f9614a130f70a3c539",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/convert_sheet.svg",
+      "upstream_blob": "6fb830ff30bcbf45d0752e82613861e5cbcd1104",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/copy.svg",
+      "upstream_blob": "d852d78693010896b52476486f6f1cda34edce73",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/curvature_comb.svg",
+      "upstream_blob": "7fda58d766dbe69d877b209f324bbb79923b2bb2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/curvature_map.svg",
+      "upstream_blob": "7dea6fd7b35ed2f13ec4da87fca016b6546be5fa",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/cut.svg",
+      "upstream_blob": "23ceb27b4ac4ea508538848ee61806d6da304a9e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/cylinder.svg",
+      "upstream_blob": "14ebfae219072334c006f3e3928d66f82487edcb",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/decal.svg",
+      "upstream_blob": "7d8fb1311dc47b5b2b990c4be74d0a8db51b0e89",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/delete.svg",
+      "upstream_blob": "2d9f555fe628bf9d0ea6621bc69f4e32cc66dbdd",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/delete_face.svg",
+      "upstream_blob": "abc186cdceb08b303f67f3c900fce9563f525c7e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/dimension.svg",
+      "upstream_blob": "a54f43b823a4b452f31146cb607cf06ebcfa934f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/dogbone.svg",
+      "upstream_blob": "4948b7e1c0aaab573749f9ee4a543269bb470f47",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/dome.svg",
+      "upstream_blob": "e811047251d8ac28bfe08001d1510f58b4b15a4f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/dots.svg",
+      "upstream_blob": "3e8f0a13630ed1a71e4996126344e97aeb58520c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/draft.svg",
+      "upstream_blob": "7be7ac788abc8b75d6dc32c16b8031019b76c80e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/draft_analysis.svg",
+      "upstream_blob": "e30203b02025534244da9f635ce6f623f31c5f14",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/drive.svg",
+      "upstream_blob": "ae99fabcb8b45ec4453a87d3da859636ecd68db3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/dxf.svg",
+      "upstream_blob": "9983efb63361c5df726aaea02c6daf29a1ffa973",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/edge_continuity.svg",
+      "upstream_blob": "52662c54406055045d3cdc1fba9d90a2dfa87557",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/edit.svg",
+      "upstream_blob": "8e408543210faa5d07998d182a1f765c0ae0e2e5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/ellipse.svg",
+      "upstream_blob": "c42fb91f7343365965e824ae187878ffab9a35f7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/emboss.svg",
+      "upstream_blob": "6c9ec1c3eaad07a677dcef0860e3760c40f49c62",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/end_cap.svg",
+      "upstream_blob": "064cafdf738cc0bce17142ab568db8faf1870582",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/end_cap_inward.svg",
+      "upstream_blob": "3cf5680daa7896ef51c767eac696b460b83ab2e0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/end_cap_outward.svg",
+      "upstream_blob": "0585abdf2dcb44c6da93da98dfa0ae9ae3a64273",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/end_plate.svg",
+      "upstream_blob": "a4fd6f9448a4d754d23e8090b3f4bedb81c82b05",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/environment_map.svg",
+      "upstream_blob": "bd2a7b9c689364a67fd84ea54f6cca8c3f626b7e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/equation_curve.svg",
+      "upstream_blob": "b9ca6f1345e833d83a2496b4da9c8233a69f1bb1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/eraser.svg",
+      "upstream_blob": "8611edc508f3e1ffeab718057f140d3f43d19100",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/explode.svg",
+      "upstream_blob": "6cdd88f82eda8fa09992add6e0d6a30bbff6433f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/export.svg",
+      "upstream_blob": "c9237360ca44fddbe32b9f5fdff15eb091e14323",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/extend.svg",
+      "upstream_blob": "c6be2583e35a53771b8a876fae81ab1f37229ebf",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/extrude.svg",
+      "upstream_blob": "1a1e941c4e77a3879c1a0e66fefb95b5dd33aa29",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/extrude_cut.svg",
+      "upstream_blob": "edb1d2f7101f9e7392e4e2b4a228e6582f5cb017",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/fastener.svg",
+      "upstream_blob": "f62b59f05dd0f5d738ae85906359e44f28a8d719",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/feature_group.svg",
+      "upstream_blob": "a9618f72044d7adc70d7683283c3a53fc354e377",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/fillet.svg",
+      "upstream_blob": "9114caaaf9c445acc2cac9e1ccd92ae4b1dfc53d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/filter.svg",
+      "upstream_blob": "b1c102a69b58f10d3ad963ef592d0ff4ba51b135",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/finish.svg",
+      "upstream_blob": "74c0bbb07c550d5a665430ba9aacdef6fce40943",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/finish_edit.svg",
+      "upstream_blob": "60de721977662931fd7e6df4954a96320b416cd6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/fit_section.svg",
+      "upstream_blob": "b534bd9d3098087b4fa813df1972e8732c923a49",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/flange.svg",
+      "upstream_blob": "60908314ba062f8f371059fbfe09d429ddea2842",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/flat.svg",
+      "upstream_blob": "16e280395c39ba4381f9364a1c32a057530000e8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/fold.svg",
+      "upstream_blob": "f12115a1eef5dc9441539c5331dc672b7065b786",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/folder.svg",
+      "upstream_blob": "ddf06b7949e69b73a2a6ef34e6f4427b64fb64cf",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/frame_cope.svg",
+      "upstream_blob": "8cbf47b92991871e4c11f27600659b886dd4b9ed",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/frame_member.svg",
+      "upstream_blob": "79bc8100fc3d6642529836f89eb0cf145dc5a910",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/frame_plate.svg",
+      "upstream_blob": "172e645bacdc8581c1b53be0851f4f2d9bad6899",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/gear.svg",
+      "upstream_blob": "90e490a66e5cdd7363172065e55dc093a42a790c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/graph.svg",
+      "upstream_blob": "2de6c208fd745d799bd8ea9339ad3a97986ca7c1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/gusset.svg",
+      "upstream_blob": "f4be512972306ff612ac7393effd541e20c13be8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/gusset_side_center.svg",
+      "upstream_blob": "e035ac8e235744246820ebe723c429653751fcd8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/gusset_side_negative.svg",
+      "upstream_blob": "a9b28dee71db13ec492a12837b009df6ffc3d5ff",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/gusset_side_positive.svg",
+      "upstream_blob": "18a13e04e93ac106a254216875620ca1153708d2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/hem.svg",
+      "upstream_blob": "72cd180889fe1c26f1569d75a9d609ae102d4710",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/hole.svg",
+      "upstream_blob": "724dd184e04f0a92695db8f49b02968967fde0a9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/import.svg",
+      "upstream_blob": "f546339cad52c144411676d9303bb42250499b1b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/include.svg",
+      "upstream_blob": "6315c5b23071fc660970b00c3296415fafb5b9cb",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/infinite.svg",
+      "upstream_blob": "20619d8d79c115f06da287115233cf5d8f46495f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/inspect.svg",
+      "upstream_blob": "ddbc3969563869f49d318ca02939415424b257d7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/interference.svg",
+      "upstream_blob": "0110d55187529f3917fc9ee249caa1e8078beb22",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/intersect.svg",
+      "upstream_blob": "82150ef5a2e1983feb8dbaca6338e945ea70930f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/intersection_curve.svg",
+      "upstream_blob": "62032307ba4e7719e9b1c53c4e7df24e839e435a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/iso_analysis.svg",
+      "upstream_blob": "291214f85aa701e56ae5a02596846d1baabbc51e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/iso_curve.svg",
+      "upstream_blob": "4be4f4a07b1d0a307864260fa61ef52943a09eec",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/jog.svg",
+      "upstream_blob": "e9796d7f9039b06fa151e99a14803ef69a3be8fa",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/joint.svg",
+      "upstream_blob": "ecf0b7573f562dec755cf5d891c624c99a6a9a42",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/joint_origin.svg",
+      "upstream_blob": "24799a9ef00840b46aeb4cab7c3e7f3b365c880b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/library.svg",
+      "upstream_blob": "1823d65ab16d954376550319866e0b69b8a90ee3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/line.svg",
+      "upstream_blob": "d736f704b78c182d9af69a9f9c4589486e07f99c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/line_mid.svg",
+      "upstream_blob": "701755e84e535c1cb40be877ddf59c942ad4f25a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/lip.svg",
+      "upstream_blob": "7e436a902eefd1f854e9eaf4d80f8591fa1bf906",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/list.svg",
+      "upstream_blob": "36de1e9c513fac53cdf646c610e3d85b2ec92e40",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/loft.svg",
+      "upstream_blob": "21504fb7d68c79440d27cd7de4c70888c29cf03c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/material.svg",
+      "upstream_blob": "93b2638f11017c94a206b8a6aad097eccea0350e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/measure.svg",
+      "upstream_blob": "4a99e3359e9b89221f09e77a868d3da894710886",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/merge_lines.svg",
+      "upstream_blob": "51ae1410ea7b7e0f2159b9ec7bfb999d97ae7716",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/mesh_body.svg",
+      "upstream_blob": "5cf51e3b1c46ea4036367c289227a4cd440bea8e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/min_radius.svg",
+      "upstream_blob": "f32d1d2dc6524a9d3b998a2016692155edf76e50",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/mirror.svg",
+      "upstream_blob": "7e820785d5d0de1af5f220812ff3bf816404cc57",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/motion_link.svg",
+      "upstream_blob": "e48e5eaa0168bf8b7c99f917ef896be67bde6124",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/move.svg",
+      "upstream_blob": "bfa5177468e1b282530e836cd2bdf5022c7afc57",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/new.svg",
+      "upstream_blob": "1c765e9b04c246a20a1dd982b05196ca30814bc9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/normal.svg",
+      "upstream_blob": "84d15407e14997d4f996986e9678870174246464",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/offset.svg",
+      "upstream_blob": "16eaedd58d72805051f8e11aa08445ff8d514d83",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/offset_face.svg",
+      "upstream_blob": "d3d90f55d299c364dfcd947e17f4f907391d6e10",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/offset_surface.svg",
+      "upstream_blob": "87328307f013611d98528df2a09de6727db74390",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/offset_symmetric.svg",
+      "upstream_blob": "e767ce99d7f81ba9a3b21a5112e931b315fb9650",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/offset_two_sides.svg",
+      "upstream_blob": "75f9555eeb822fdd9eec21f17c1da7af83039d18",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/open.svg",
+      "upstream_blob": "5bb3d7c6778fbe98e9447fb37874caa339a4fb7b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/origin.svg",
+      "upstream_blob": "23af9e99ffb59b7f2e42e856371d80ac2b19efd3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/overhang_analysis.svg",
+      "upstream_blob": "f1ccfdcb6f2c71964701ce754e47d76ac255d831",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/params.svg",
+      "upstream_blob": "774c81dbbb2519b4964e334aea4fc683230a862b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/paste.svg",
+      "upstream_blob": "7f3d641bc70de79274a0bd2e379afa7316e4ba3b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/patch.svg",
+      "upstream_blob": "963c858b931d52776118aaaf8c08060a825141b0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/path_flange.svg",
+      "upstream_blob": "a0f26554843208aa973934e3ea86a1c333d8e114",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern.svg",
+      "upstream_blob": "79d9b44218d64e58ebd2d7056d5db764ab69a810",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern_center.svg",
+      "upstream_blob": "d73aee55b20809115f3f4053fdc0dd382de069f5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern_circ.svg",
+      "upstream_blob": "502c1618e58e64a9d894b4d4df1cd130685e13b0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern_flip.svg",
+      "upstream_blob": "d9ff6e05ed93f03bcc90107ef7335929c922f17e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern_path.svg",
+      "upstream_blob": "7a2cfdaf160ceb6cc0cdd1a107764e983187f349",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pattern_rect.svg",
+      "upstream_blob": "eec8db31927cb6abaf7f2b1d8603a66e2d0ecdc9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/perforate.svg",
+      "upstream_blob": "b9b51779847618a813d872bc06ddac0d440c5875",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/pipe.svg",
+      "upstream_blob": "7354e29e3dea93ce4753828ca81640a43993f479",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/placeholder.svg",
+      "upstream_blob": "023f4110b50edace02900f76e3288df7264797a6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane.svg",
+      "upstream_blob": "ed0116393675a2986c6cdb178c47647df36f13ec",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_along_path.svg",
+      "upstream_blob": "36ea58973a052e7956bc3daf6be2216aa4f7c2e6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_angle.svg",
+      "upstream_blob": "372ea8461372c7780889d67b588a69bfa09f6c3b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_auto.svg",
+      "upstream_blob": "d6bdbdb8c7567264cb47fde176994303b9582eb0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_axis_point.svg",
+      "upstream_blob": "e9be1ff50161b4247c7eb690fec2b1179aad459c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_midplane.svg",
+      "upstream_blob": "92721a38e6b8965c094a15399c0bd7b8a53ec389",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_perpendicular.svg",
+      "upstream_blob": "1e9abb9f6ba6cd0f0f918247316346dd0dc65563",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_square_to_line.svg",
+      "upstream_blob": "c86eac4723582b0e63a6406c817dd90e67357df8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_tangent.svg",
+      "upstream_blob": "5f6d3c81aef6edcb624878d404d0c5fcafcc78c7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_three_points.svg",
+      "upstream_blob": "a73ba67c678dcbe896864fe07b55e3381daa168b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plane_two_edges.svg",
+      "upstream_blob": "cd6c34b9d89a0ba9e1583641c096234cda68d1b8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plastic_assign.svg",
+      "upstream_blob": "3d97feeeb1d294881147cc2e59416d0e99495893",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/plastic_rule.svg",
+      "upstream_blob": "37e963120a191c1974ee6b1f84966f3d2d78c265",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/play.svg",
+      "upstream_blob": "331eb0c3eee616387929629122693f226e2b971e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point.svg",
+      "upstream_blob": "109c5fefe427e90f80c9bddc61b5cc6f6b2b5267",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_along_path.svg",
+      "upstream_blob": "53acd98e456de1e2a498ef6762f0ba8b1874cf84",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_center.svg",
+      "upstream_blob": "0a2f6520616f97c84b2caaf984c17dedfd781037",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_edge_plane.svg",
+      "upstream_blob": "ec94d02ecd7747d083d1870cc8e5758480cd2b9a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_three_planes.svg",
+      "upstream_blob": "e81954b8e20bf39a5961f3e469e6f6b46282bf73",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_two_edges.svg",
+      "upstream_blob": "9f81d196f2b65743ac3532452e6ac724809f91ab",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/point_vertex.svg",
+      "upstream_blob": "0720e9cd7e2a54107b6774b38dcb1e16644f92ac",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/polygon.svg",
+      "upstream_blob": "40fe1f5fed334ebb6683be90fc2c0f4688c3f7d4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/polygon_circumscribed.svg",
+      "upstream_blob": "f0b6c40d9d2e8f79105365317c19a26262cecef9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/polygon_edge.svg",
+      "upstream_blob": "7126d3b8a83e94614249319db839fe39b12b2059",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/presspull.svg",
+      "upstream_blob": "364306aadee75a0be17a557a461c3ff9142b576e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/print_face.svg",
+      "upstream_blob": "107dc125680c861a61c2c411d54fb1b3ee838fb0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/project.svg",
+      "upstream_blob": "f63b247882b5c82e2c95a5c8118e2a2409990c78",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/project_surface.svg",
+      "upstream_blob": "4c82f7d4cdbba4be320ee1179bb6fc87b43ad9d0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rack_pinion.svg",
+      "upstream_blob": "9dcccb1f2052077e205b14081f7a8a4ebad51e05",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/reach.svg",
+      "upstream_blob": "7bb9ec1c6123ce235ac355f7f8bc9807ca151ce8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rect.svg",
+      "upstream_blob": "cd4b2ef26c66012f51eaa0aaa09419fa35719dfe",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rect3.svg",
+      "upstream_blob": "9296adcc09e598e3a34452aa4d4147b41b928ccb",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rect_center.svg",
+      "upstream_blob": "34eebc71266026af7e3bf361ad08fefc0b3fe425",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rect_edge_center.svg",
+      "upstream_blob": "48cb5c113a24f421009d065fab81089cb61c13c2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rect_rounded.svg",
+      "upstream_blob": "6d0e6be388b3d28a14dba7d469c481c708b9445a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/refold.svg",
+      "upstream_blob": "c9d0ba8406bd22562527fb1c76f3201228c4efbf",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rename.svg",
+      "upstream_blob": "d2b22dcc8f493f11ce9e9c06e860ef258cd5e425",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_all_shots.svg",
+      "upstream_blob": "ff7d886b8218cc5592260b148df6a0b780cbf3bc",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_appearance.svg",
+      "upstream_blob": "86df385e4a4dfff8df86d503c3c57d64d3d4d80b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_aspect_frame.svg",
+      "upstream_blob": "445ca5b6c064235fc29554f90d8d70f02291d03b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_backdrop.svg",
+      "upstream_blob": "98e4fa0bef3432a545e3b0527b7ed9deddbb0f5e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_cancel.svg",
+      "upstream_blob": "8a245e8292494ac3b5c1b36b2b239bd339db4a74",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_check.svg",
+      "upstream_blob": "cc08059f1315a4819b9e21e2c0d672baa28a1885",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_compare.svg",
+      "upstream_blob": "2c7d546d6af8a37ad58403a30285a13135075d37",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_copy_look.svg",
+      "upstream_blob": "b0c04fdc2b17c67d98b86e6e668b1680b0b8693a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_environment.svg",
+      "upstream_blob": "958f2e13526d2fd73b8c03799245220781b82158",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_execute.svg",
+      "upstream_blob": "d23fe96e69a691d955d1c44a936f02d4cff37408",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_export_image.svg",
+      "upstream_blob": "9b4abdba06ec40bfaa57017b2718b398af529433",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_exposure.svg",
+      "upstream_blob": "50e33d34e5cf94912d2aec2c97154d074788ff28",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_fit_product.svg",
+      "upstream_blob": "bd7d4d99e77f82d2e37d5318f991c8900e586908",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_frame_guides.svg",
+      "upstream_blob": "82b6574f14084ef4be3f7217de44e71df21be284",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_from_material.svg",
+      "upstream_blob": "86c27df7de65b0a8654547f0ac3f714e74963bab",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_ground.svg",
+      "upstream_blob": "2a3e609568208e2c58288cf40357df674e3a7cd4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_image.svg",
+      "upstream_blob": "e72ba3f9c6af20bdd61e8e807e00cedffbb2aeda",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_lens.svg",
+      "upstream_blob": "7a66ba4709fca4429fda23ff4402221d077efaf2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_library.svg",
+      "upstream_blob": "56655854ba9769f243c1b8e27a2dc1084ad79d69",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_light_area.svg",
+      "upstream_blob": "168631cbad80a87b2927bc4cf1a7a903ba0af5e9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_light_by_highlight.svg",
+      "upstream_blob": "f48d3dd5204c8e41ff064f7b1e0b5ede57f2da9d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_light_point.svg",
+      "upstream_blob": "7c6f2ca4b6e4d2446457e256f6d7d68312b25a09",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_light_spot.svg",
+      "upstream_blob": "4091b25bab9912bcebe462072142e2d7f192def4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_lighting_presets.svg",
+      "upstream_blob": "c5c21f2d4c3282d8e5c65533ab731feefce03a26",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_output_size.svg",
+      "upstream_blob": "053b5e067270380df82109f17acae1e2f7546104",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_paint.svg",
+      "upstream_blob": "2f847b882b3a2bb8ba0231fe3f3ec79cb0757259",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_pick_up.svg",
+      "upstream_blob": "ba27471baea652a70845b1d7dc0ce2f8936df0d5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_quality.svg",
+      "upstream_blob": "0fee408f3f7d77b61afffcf91047669b9b640cb7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_replace_all.svg",
+      "upstream_blob": "4f2768a25516f3d1fd9bc392f9a056019c0e208b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_results.svg",
+      "upstream_blob": "1c13e137cca85f7ce82b666fb256e716778f7b20",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_same_look.svg",
+      "upstream_blob": "c30ac752afb04f7635ca4701c2b72443ad3a28e1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_scene.svg",
+      "upstream_blob": "f33e351fb971791ce74df7f8530e91bed4974ce7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_shot.svg",
+      "upstream_blob": "07639ffdacd70bd3319c35fe95c3664f9fd18a86",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_shots_strip.svg",
+      "upstream_blob": "9f7477efd28af65bac96690f09cd9233a2bfc2bd",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_solo_light.svg",
+      "upstream_blob": "3563625ab6c1831c07b97f2ab5d8ce509573aa09",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_sun.svg",
+      "upstream_blob": "987296b14b85a040921c4872ac81f612786c6906",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_transparent_background.svg",
+      "upstream_blob": "c8a972f7224f30cf94232f916a9a5ebb89cda182",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/render_update_shot.svg",
+      "upstream_blob": "bea60a416c6c0e79663e387c1a3227c4c1dfad66",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/reorder.svg",
+      "upstream_blob": "1d01186b9c456fcb9c2edbb97a4e357cf8710320",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/replace_face.svg",
+      "upstream_blob": "6da64a5f4a8c9dfef42bab2c17e4a2acd6176688",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rest.svg",
+      "upstream_blob": "064fbf2bc909ec330ebfd96e2802121fd6f3a58a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/restore.svg",
+      "upstream_blob": "d3c35c627f351179b25ea36895785b22cf215977",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/reverse_normal.svg",
+      "upstream_blob": "25e34e498626478958e2793b319c1b231a27cb94",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/revert.svg",
+      "upstream_blob": "d6294492cd5f43c851d4fd37f60a3583586d0582",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/revolve.svg",
+      "upstream_blob": "3988c0e903acc3a01eefdae8361f780720b2fdaa",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rib.svg",
+      "upstream_blob": "898837dcd8944d5973d6c54e15698fffc842fd76",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rigid_group.svg",
+      "upstream_blob": "01c98136199ad40b772d60febd5f076eaa00151c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rollback.svg",
+      "upstream_blob": "9cb6c8ede2139731f4882689eda0f5c6b2e63e35",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/rotate_member.svg",
+      "upstream_blob": "cb77ac5a2341a9d399c8a687b9b9f56fac70b49a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/ruled.svg",
+      "upstream_blob": "77cd06f7ae360c034e5d2bd28a1dba25f611ff5c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/scale.svg",
+      "upstream_blob": "8895c8b9598a9fb632a524ed49aae261bed70231",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/screw.svg",
+      "upstream_blob": "18f44b8aa5e42ea85e93000540252d59d613b85d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/section.svg",
+      "upstream_blob": "2abfd4045a00f37f8852a7c86fbe6340bc301300",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/select.svg",
+      "upstream_blob": "b9528a63d95a348f940782c4d6a9119a72c352b4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/shaft_spline.svg",
+      "upstream_blob": "b965587e147c629755114a2a4f4ac61e8d61b5ea",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sheet.svg",
+      "upstream_blob": "7f9ab301b00c208b4923a69b1b06c1f659fed124",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sheet_rules.svg",
+      "upstream_blob": "b72d7bce3509a0ed3ffcdf3b066d44c87368c3c9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sheet_tab.svg",
+      "upstream_blob": "00528746da64903e17a8f8000a8b11aed97dfbd0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/shell.svg",
+      "upstream_blob": "efa79b1d25325800f36b073008f42a62cff95eb7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/silhouette.svg",
+      "upstream_blob": "9522a808bd135b300dc780ae4f87620d22eb835e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch.svg",
+      "upstream_blob": "24a240bcd127665323068bd3ca749e73422afd43",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch3d.svg",
+      "upstream_blob": "fcaad7f8b12a6fc16a579cf66bed540f88994f14",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch_chamfer.svg",
+      "upstream_blob": "bcbeabdb7a1877509068066292e5855c911ab475",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch_chamfer_angle.svg",
+      "upstream_blob": "b38ccb1dfb4ca0660d30b8f80f06061d1b154b19",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch_chamfer_two_distances.svg",
+      "upstream_blob": "76d5f717c6f9cd5908e631744cfffaec856ffa2d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch_fillet.svg",
+      "upstream_blob": "85338d2cb7df6d265f6ba0f45125c3a21b53a8a5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sketch_mirror.svg",
+      "upstream_blob": "08aebdb0f499fe3cac164ec54d81e29c794609f5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/slot.svg",
+      "upstream_blob": "1a49bfd2dfc2b9141d0261bacb8b99aba8694a07",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/slot_center.svg",
+      "upstream_blob": "b6efd22f3d64d17cd36210c7484b84b377c6c6b9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/slot_overall.svg",
+      "upstream_blob": "79a4057ab514bba1403fc81213a95f5bd86b9ef3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/snap.svg",
+      "upstream_blob": "4435308dbb1767f2cbccba80055a295e431fa96f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/snap_fit.svg",
+      "upstream_blob": "3941682da2f7968c12469c2bd8f874137cc58bc4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sphere.svg",
+      "upstream_blob": "f6658c2ae2811394cb8a786d2db625459c934c52",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/spline.svg",
+      "upstream_blob": "11735513a40371923936bb6658911e3c0ba145e7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/spline_cv.svg",
+      "upstream_blob": "bd6c41f93c11ceddd66530f2c4d95d3102b55ef0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/split_body.svg",
+      "upstream_blob": "b1a6c082ebc02ba61e61ac4432b18522d39bd712",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/split_face.svg",
+      "upstream_blob": "eb110613ed3054b9965faa7345ad2ab93f05a9e5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/spun.svg",
+      "upstream_blob": "a213b832106075902d59b6fd4ad5707eb3c0707e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/star.svg",
+      "upstream_blob": "d2031545c3e523eb5f8ca3b4f94968b079629298",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/status_error.svg",
+      "upstream_blob": "2a898b5f8e536a7688c4268da8f78e7774b71f32",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/status_recovery.svg",
+      "upstream_blob": "ce92e4b7af6d3e38fe957ca8537db30ea42c2658",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/status_warning.svg",
+      "upstream_blob": "9fc6edd3e3231f7dcfad6422e0f977cb81c86f91",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/stitch.svg",
+      "upstream_blob": "3cdd31a1fce58c06ce0e4a1c2c5c526e4ba7c4c1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/surface.svg",
+      "upstream_blob": "070787dd5e25c254a68bf617e749b28a1388fb4f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/svg.svg",
+      "upstream_blob": "18cb0a18d466ee11704ccd667b51fa20480ff850",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/sweep.svg",
+      "upstream_blob": "dd22535e26be609c4255317b20a1e02f4cecb6b5",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/text.svg",
+      "upstream_blob": "a5626a73126f549a0caf1b342c5395719a5b0e88",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/thicken.svg",
+      "upstream_blob": "089485534fff80d885d150545c37f322c5eafca2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/thread.svg",
+      "upstream_blob": "d67b081ea892ab365faf5f4e2b732cea7a94c8f2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/timeline_1d.svg",
+      "upstream_blob": "e906043549219da0fb8c99996dcfae1940a9fb1f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/timeline_2d.svg",
+      "upstream_blob": "0f5af2027b87922daec988bceb7a2d92d4cc8035",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/timeline_play.svg",
+      "upstream_blob": "541f80090ede085ffbb18ce8fee148f5aafb0189",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/timeline_stop.svg",
+      "upstream_blob": "76ae46aabfbcc4b0836f76586e3a20f79d8dc301",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/torus.svg",
+      "upstream_blob": "9280a241e5f2b0b4f893affd4448a44dcf8d1649",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/trace.svg",
+      "upstream_blob": "bd77fe3314f53d0bc7480524f010ccf48865f93b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/trim.svg",
+      "upstream_blob": "ffe8d1c3a73b3f3c76cabbd8df88c4abca2df4d2",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/unfold.svg",
+      "upstream_blob": "4d2bd2c1e703f890a5858fd8f20a51b783bcb464",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/unstitch.svg",
+      "upstream_blob": "d7a075866c46d2c4207191b1e129eec2c157900c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/untrim.svg",
+      "upstream_blob": "74b685172832c9e376b35cc507cf6bf418fffe05",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/update.svg",
+      "upstream_blob": "c4f6cb83b550e32b32d591aa7f2a6c5fc2791fac",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/web.svg",
+      "upstream_blob": "d46ac8f48db80a0090dc049bf3d488ab399c0052",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/wedge.svg",
+      "upstream_blob": "3993302016c297f44c826f1fd24bfd930b349fe6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld.svg",
+      "upstream_blob": "e5bcb4ee58ecaa45faab1d32d125eaa76723e2ef",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_backing_run.svg",
+      "upstream_blob": "3298f196dc50964d50d49831c410b3a47dcefba3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_convert.svg",
+      "upstream_blob": "c04b3ecb41f4cb61a869d838f6d93de0319eacc7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_define.svg",
+      "upstream_blob": "4e7997e9b42dcf1193c8e6ea6712a53fbd1a9d37",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_folder.svg",
+      "upstream_blob": "2e3c5fc8503ade897d8fb115dae90c30aa3e339c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_folder_tack.svg",
+      "upstream_blob": "275e8bb512cd5b8254ec3f69e228ef3f15ba3fb0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_bevel.svg",
+      "upstream_blob": "5abbeb74ae4b615e10f2994e3d1812dcae7a0603",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_hy.svg",
+      "upstream_blob": "a5ca04f94f640a397cc822b638d7eac11c85a47f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_j.svg",
+      "upstream_blob": "29d89bd362045660263af99f589a5db9ec01c743",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_k.svg",
+      "upstream_blob": "47835b691f48df6a78339b859fb8c4c747c712a6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_square.svg",
+      "upstream_blob": "492f3bdfa8b4e361199510b8ed46dc637b839c94",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_u.svg",
+      "upstream_blob": "06300482e393523a431c6bd2fd2af4014a8f3b4e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_v.svg",
+      "upstream_blob": "8ffb4e544fdb2e03b6186db7877c8a99cc7d0e3e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_x.svg",
+      "upstream_blob": "15af42eb8a6ccc815fb9501f2972ee884e2b75fe",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_groove_y.svg",
+      "upstream_blob": "7958351de8876958ce135350c1bb7a52e1fd0a97",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_new_bead.svg",
+      "upstream_blob": "26db408453a9c98bafd27c7f5f3472d0b5db5fa6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_state_clash.svg",
+      "upstream_blob": "a70877111df413515c812981b0c12eea99686190",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_state_lost_reference.svg",
+      "upstream_blob": "4d0d994ce99bc04b81ca81864c9d2cd91222d9ed",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_state_no_mass.svg",
+      "upstream_blob": "0587b00af3331ce714ed09b9c605ffe6a06a9398",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_state_tight.svg",
+      "upstream_blob": "b2dadc503b9c977cfaedc25761ad407d376d1448",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_symbol.svg",
+      "upstream_blob": "4bb47b6d271e100c33b4f21a1f6e8a9060016f5d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_bead_line.svg",
+      "upstream_blob": "4b4c35115b23afcbd9e6f507780336a4411f500c",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_cold_pressure.svg",
+      "upstream_blob": "6e1308948cba97ab330ba186715ec126f98a6c65",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_diffusion.svg",
+      "upstream_blob": "303510a7edbbd37158dd91bd58a8feef27fe49de",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_edge.svg",
+      "upstream_blob": "0ee66811838adc5489425af130b5e8a291fc9dd9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_explosion.svg",
+      "upstream_blob": "ca9e535a644a4ca73a48aade3f8588b2ef8e43d1",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_fillet.svg",
+      "upstream_blob": "a00a89377a545303eb4b1dab1e605c6e4cba4f5f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_flanged_butt.svg",
+      "upstream_blob": "1079abbce75b50f64785266d509e729c79c4d0d7",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_flanged_corner.svg",
+      "upstream_blob": "8cb2d8e6ace4353a0a9d130c23c87e4945ebaf45",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_friction.svg",
+      "upstream_blob": "305e54a388a1f7892b4b704019567816e5e7aa14",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_friction_stir.svg",
+      "upstream_blob": "f2a2a8dcc8d40864ba798afb815fa9869545e57e",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_fusion_seam.svg",
+      "upstream_blob": "186b114117d39b56efd9d9fea983e61051ede44b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_fusion_spot.svg",
+      "upstream_blob": "fe9b3c9cbd63cc0bbcf572fb1616951311d4d596",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_groove.svg",
+      "upstream_blob": "46c995a06cdfebb448b8896a0f8d0dff465c21da",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_groove_fillet.svg",
+      "upstream_blob": "e11a614fe43f1b0b4f891bc8808555808f2a768a",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_magnetic_pulse.svg",
+      "upstream_blob": "8f937e14040f1db2593a3178730ff19fa89da843",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_overlay.svg",
+      "upstream_blob": "94c894af63e2db6446f9d8f9356fb9695624cd6f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_plug_slot.svg",
+      "upstream_blob": "e3c19a5f3bbc25682fb2bc8af42dfcef7c2c11c9",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_projection.svg",
+      "upstream_blob": "6e7608a026e166208e9f9b6e33c1cc7d397d2902",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_resistance_seam.svg",
+      "upstream_blob": "16dd6600a44becc2895a91144502fb7a28352f8b",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_root_gap.svg",
+      "upstream_blob": "fb24e867aed2ab9b487d2b7e12d4cc6b105758ee",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_seam_only.svg",
+      "upstream_blob": "aa79c9cb9b07582019b39963b9d3b1309d839280",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_sheet_rip.svg",
+      "upstream_blob": "1bfdd9332d3cd8708de9747a33c72266eccdfff6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_spot.svg",
+      "upstream_blob": "b9c77d39edc4d03394b2e96287e57fb950b3a189",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_stake.svg",
+      "upstream_blob": "a1e85751debb6e3babce4081247ee038efed80e3",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_stud.svg",
+      "upstream_blob": "e65b7cc15a6d257c6cd9ce662ed648401a04f272",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/weld_type_ultrasonic.svg",
+      "upstream_blob": "13be2015717d4ca7c5e3069428625af0a547e0ae",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/model/zebra.svg",
+      "upstream_blob": "0182d6df7939e675a31b81318482e699d8442ad6",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/as_built.svg",
+      "upstream_blob": "a8a837347607300b2991c81067f361b36baa3a2f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/component.svg",
+      "upstream_blob": "5ff07819ee707f02fa912ebe58411b0acb26e7f8",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/curvature_comb.svg",
+      "upstream_blob": "b0f4462870cb884382f7f57583afcf3c9dfb39f0",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/interference.svg",
+      "upstream_blob": "624fe6df71ccb23ded53f42179e46344b2e8ae45",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/iso_analysis.svg",
+      "upstream_blob": "567b35f1613576aefe6acb6bf286979a4572c565",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/joint.svg",
+      "upstream_blob": "b5384d43e1bbc809573db434071e3367f479b6ec",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/pattern.svg",
+      "upstream_blob": "cac63a6fbc1ebdb9472fe4a68628af71aba79b11",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/section.svg",
+      "upstream_blob": "1a44fc1f201ca5670ced4d61ea8228106b1e2907",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/window_here.svg",
+      "upstream_blob": "3b5a1a2ce7f5a6fc3c311f87478af890c5d32f1d",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/small/window_other.svg",
+      "upstream_blob": "32563473269551118f35fb3765fa71b8f9738aa4",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/workspace/ws_animate.svg",
+      "upstream_blob": "048485c9c2d9d7b6ac5c0d0ca11d78b194237f4f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/workspace/ws_design.svg",
+      "upstream_blob": "c5435fbd6e7eb6ccc69ec2e097b56a5db50b3a2f",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/workspace/ws_drawing.svg",
+      "upstream_blob": "812688161bf3b319b0437c5d0eb9554862794431",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    },
+    {
+      "path": "crates/look/icons/design/svg/workspace/ws_render.svg",
+      "upstream_blob": "6abc11f87f9e1f1ad6536bdeae56bd1b73146a95",
+      "reason": "Interface icon artwork not licensed for redistribution under MIT/Apache"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/branding/logo/solidcraft-lockup-horizontal.svg",
+      "upstream_blob": "58419f30fb619ced52bd4f300bdf71274428f5e1",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark-1024.png",
+      "upstream_blob": "57ab8b737813c5d89cbe339d957bb46465c967e0",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark-2048.png",
+      "upstream_blob": "31dab15ec911b00b48cd272f015e9b2031c761f4",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark-512.png",
+      "upstream_blob": "44edef14ff64ea397f041ae9d4d82888d3c0b8ed",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark-mono-black.svg",
+      "upstream_blob": "f9f4b9c2823e6ffa8d04546be75363f4ad1cdc82",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark-mono-white.svg",
+      "upstream_blob": "1629add1d4bacaebf80c3c8474a7660ce7ba5fe1",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-mark.svg",
+      "upstream_blob": "f7005c3534244ab0c0352d975253a24dd584be63",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/logo/solidcraft-wordmark.svg",
+      "upstream_blob": "4e8e7cb4b448109ff093abf0da375ac9d3fbcf6f",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/branding/web/source/og.png",
+      "upstream_blob": "e4daefb5c198f5a459a9e24bc4bd2b80731cbf74",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/128x128/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "1963e0f8e3c9043778178dfed6b942acbab548cf",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/16x16/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "eb8fd3d3076bb600ec0fd7423e6c600ebc762671",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/24x24/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "57e35f65dbbdfaa7cca63ec243800a814cfa91a2",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/256x256/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "1a61ebc1aee9454338e8cab216f0af7a9fb269fc",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/32x32/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "9d718c4598fa217863e00f94c6b8d4f332900e25",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/48x48/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "11624a0f3584b7971e35a337868e20263d611321",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/512x512/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "c0c6d79b1f36211e40355e60ca489ecd0bf12872",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png",
+      "upstream_blob": "bb64dda951624037797a7b3455e1d912b50acc13",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/macos/exports/icon.icns",
+      "upstream_blob": "50375ccf35346a99860911a84864cb23657aca0f",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/macos/source/SolidCraft.icon/Assets/02-grid-dark.svg",
+      "upstream_blob": "102a21afbb7c258e8959dc690d338b598ee267a5",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/macos/source/SolidCraft.icon/Assets/02-grid.svg",
+      "upstream_blob": "b9855a03db11963ceab8216b19a49575a64c65d6",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/macos/source/SolidCraft.icon/Assets/03-solid-blue-cutout.svg",
+      "upstream_blob": "17518d8ff7c047935384a3e299d017a64085327b",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/windows/exports/solidcraft-executable.ico",
+      "upstream_blob": "bedba272196c6460e8de8a8f80343a4bf74748ca",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/icons/app/windows/exports/solidcraft.ico",
+      "upstream_blob": "b09da12fca6d69e96d7d4fde8e335f1ad545708a",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "assets/styles/web/loading-logo.svg",
+      "upstream_blob": "44cab35bc74deeb9f25192f3873fcddabf792a50",
+      "reason": "Independent application icon/brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/solidcraft-web/index.html",
+    "apps/ui-kit-gallery/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "apps/solidcraft/src/main.rs": 1
+  }
+}

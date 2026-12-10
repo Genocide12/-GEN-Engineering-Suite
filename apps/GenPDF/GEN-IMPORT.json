@@ -1,0 +1,169 @@
+{
+  "app": "GenPDF",
+  "upstream": "storytold/pdfcraft",
+  "commit": "deb20c391c1068e6482885b698a6f564d80c5472",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "cd7032ea33b71427f188e34ffb4aee9d6868a57fd196037c5c8b2be03a2a0352",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "c0cd7347f4c596dc01ac7fdc4aca323b6ba97385eb399bc5dd40e460bacf247d"
+  },
+  "upstream_tree_files": 2018,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "3ac24defd431ffb0a4077958f42ada78af8e0f0e",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "b4ac96bc4772396da12cc45649cc66e40e10ca66",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "c3f431521207cd807d9205c970d7ab3fddddcddb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "5ae21c7ded821148b69f856e0113351fcf0609b7",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "766624ec8c44e53ac532d318829f36eeec73c57f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "ab6e8e9312a12550d7fd1cc38f83330cecb335c8",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "55256b293dbc956c43b310d0bfa07bfb4208b3fd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "eb3699f9b81a2e0b692f6dee63b0b2ff5131c6cd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png",
+      "upstream_blob": "9bba411e3914cff99629ade2c946beabe5414184",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.pdfcraft.svg",
+      "upstream_blob": "5a8017ec4f32d0c2f29890d8ff29029df4449a3b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-1024.png",
+      "upstream_blob": "d6cf213765cab3905f6866eca19287de6fbf1279",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-document.ico",
+      "upstream_blob": "ec1ea4568eb282f9d599343ba925284f704d301b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-document.svg",
+      "upstream_blob": "b9d2fbf3c96fba2e9bfd3bdfeb0a5dd1eac79f7a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-nightly-1024.png",
+      "upstream_blob": "cad0c50217464f5ceb12f8fe1db66fcd181cd923",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-nightly.icns",
+      "upstream_blob": "6f83b1074c7500c9366a81da29d57a57b99f127d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-nightly.ico",
+      "upstream_blob": "0055d411d8b284f78a3c6371577068d8df3953fb",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-nightly.png",
+      "upstream_blob": "4fcac4c02db5c0d8b1af50a79696dd4f25cfb7e3",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft-small.svg",
+      "upstream_blob": "a8d6517b5423885bf8ce6d3c9d8897922a2dda0c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft.icns",
+      "upstream_blob": "c41d1d10f0e10cfb11663aacaebc7420b71adf02",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft.ico",
+      "upstream_blob": "eedf34883ab7d86cd2b54e9f855345ca13b3a820",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/pdfcraft.svg",
+      "upstream_blob": "5a8017ec4f32d0c2f29890d8ff29029df4449a3b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/pdfcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "apps/pdfcraft/src/main.rs": 2
+  }
+}

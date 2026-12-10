@@ -1,0 +1,169 @@
+{
+  "app": "GenFilm",
+  "upstream": "storytold/filmcraft",
+  "commit": "60d00d690ad20a461f131d5ce4d0fba5e91b37d3",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "d2d8416f0883694c23b473e26372506e9e11f5f41b55a92b7388dab921d9a207",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "2934862f76e288c072dc0e235efc318e5518cbac612a0bbfbf30b5347dee47bc"
+  },
+  "upstream_tree_files": 1406,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "1711ea1f14598dc84762e74486d37df7bb6d8a24",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/filmcraft-1024.png",
+      "upstream_blob": "280539bdb8328e2feb75d5ec45c8e348ec989139",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-macos-512.png",
+      "upstream_blob": "12f9acfa474892423dd13eae0948e4c920537109",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-nightly-1024.png",
+      "upstream_blob": "7be42d03b8562e5cb929e21d1de6508733dd48b8",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-nightly-macos-512.png",
+      "upstream_blob": "636b6555f42b01259b458c18422a3728b15a16bc",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-nightly.icns",
+      "upstream_blob": "d4c857e16549e580684511979baf3e3a0c3259a9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-nightly.ico",
+      "upstream_blob": "d0ee91b71f7f49e3e9482f139cc389ff77e44801",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-nightly.png",
+      "upstream_blob": "c1bd00337b43b3234acd80feb5d84b75d8c73ecd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft-small.svg",
+      "upstream_blob": "1c8f9b1117deddcc5590225a8810b219ef48c335",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft.icns",
+      "upstream_blob": "56897aa5c48657f27fda4581bd93e6e74dcd0213",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft.ico",
+      "upstream_blob": "24236fec18587277ef2bd82302cd26a899c4b3f3",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/filmcraft.svg",
+      "upstream_blob": "d78e4833c8b5f547d1e4f846b71afa8789d68034",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "3c217317bffd21c7d1183d7b339617588f0effde",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "0c325c718e1860ad7808557c57da5e62f1bd07f0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "982df97c2d7288d765a456bada33e8bb97f48814",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "6fe504ccc892d41c3398fce4e7797d8bf18a761f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "80775b975a4436ee961f5f0a4adede96fedbc519",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "570e6636febe9a9ebda158163a640ce5bcb59ed7",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "dcb3550acd268dde6b5d32ef100a7ac5c5c5dfbd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png",
+      "upstream_blob": "a0c1293455998d1ebf5f0e27dab8e37338e987be",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.filmcraft.svg",
+      "upstream_blob": "1c8f9b1117deddcc5590225a8810b219ef48c335",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/filmcraft-web/web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 2
+  }
+}

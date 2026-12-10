@@ -1,0 +1,875 @@
+{
+  "app": "GenArt",
+  "upstream": "storytold/artcraft",
+  "commit": "ff18747106949ffce6c7b894864cc859ff5bfb44",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "8ce608753585920ec5b61e8f324b0b205ca345e663a92850f4ef0b4240c3f49c",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "e5ec7338a51e1def489b2ac594c8d76ca94c34ea8921220376a64c8a6519d102"
+  },
+  "upstream_tree_files": 5857,
+  "excluded": [
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Baseball Bunt.webp",
+      "upstream_blob": "1bc07790513e802fc28d13f0f7148865bce9d5a2",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Breakdance Ready.webp",
+      "upstream_blob": "0341b774a6154e12401b0b8c090e2dee84baa84b",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Breakdance Uprock Var 1.webp",
+      "upstream_blob": "02faff7b6777dc5931cb7bee8998c1f6e2c0e013",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Catwalk Walk Forward Crossed.webp",
+      "upstream_blob": "30e905ff210344cb8f803b801c04340af590d3b1",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Convulsing.webp",
+      "upstream_blob": "42171075954da782929a28474bacf6cab4726c5e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Corkscrew Evade.webp",
+      "upstream_blob": "a60da25e2f189d1852d7ada96790b3de20171c9c",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Femme Peek Around Corner.webp",
+      "upstream_blob": "78d1e85984691c55defb2b08abac04970dd9ece6",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Getting Bit.webp",
+      "upstream_blob": "dc7583905fb1c0fbb110be56071c0fe889b0d003",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Ginga Variation 3.webp",
+      "upstream_blob": "26042313081f5cf371fd7f81e626dcd153385c23",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Great Sword Impact.webp",
+      "upstream_blob": "b2a8f63cd1ee5ed6cbfb8da457f62cdda48c08ba",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Jump Forward.webp",
+      "upstream_blob": "95321baded834d8143bac770fee91d0419b6419d",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Laying Breathless.webp",
+      "upstream_blob": "6d608b40be9763136e6dcd15bc970e061493e6b6",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Leaning.webp",
+      "upstream_blob": "de6ca045637031f0240296ac6f9108e4f708f224",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Lengthy Head Nod.webp",
+      "upstream_blob": "62215bbf7390d64488a644fc9a4efa529bb5c337",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Look Around.webp",
+      "upstream_blob": "0fc3b39e3827a89a72c016a8119d2a02a874e257",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Orc Walk.webp",
+      "upstream_blob": "ac1f04cee748e66e5d514e97b95e7f09f89e1369",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Pushing.webp",
+      "upstream_blob": "08050dad1371481645d9c18a463ab68391a4feb6",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Right Hook.webp",
+      "upstream_blob": "bd7035ccd080bed4f2a4573960f926d570bd92bc",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Right Strafe Walking.webp",
+      "upstream_blob": "cdacfec2ed75ec8832a9aa80f0323558e3929918",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Run Look Back.webp",
+      "upstream_blob": "ce57476f38e63bce9f894b1789d883456c551905",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Sitting Yell.webp",
+      "upstream_blob": "8241892b466dbcd28eb4fd5909dd729748c20d32",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Sneaking Forward.webp",
+      "upstream_blob": "30723e9bbc09920f0fb7d402d9b39b7aec7bffc6",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Standard Walk.webp",
+      "upstream_blob": "9801212f764d8c0477e46ca2e765ccd3e065f34d",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Sword And Shield Casting.webp",
+      "upstream_blob": "3e94e94fd235511676274a6f6ff8644dbf49a2fa",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Sword And Shield Jump.webp",
+      "upstream_blob": "d3403312b444cc19a12d0e8bb600446b3ecbc22c",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Texting While Standing.webp",
+      "upstream_blob": "7e23caad008062cafd6cdb12581d56f0967dd402",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Texting.webp",
+      "upstream_blob": "aa2c26d800d6445e1781a748d3915bb9d4ddd5db",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Tonic Seizure.webp",
+      "upstream_blob": "1bcff1a9e7143568870fa65eb6cbc7ee0207fed2",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Twist Dance.webp",
+      "upstream_blob": "95451e1bb49db66864cefc07f3abbfcdb66e1a7b",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Uppercut.webp",
+      "upstream_blob": "7160a2c6308c4cb3f20275cbdd029a07702941fb",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/characters_gif/Zombie Biting.webp",
+      "upstream_blob": "8769927de024da18a8e07aa08954513f7823817f",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/doge.jpg",
+      "upstream_blob": "aadbba17dff791c0079cabe4ee3a0eec78ff1125",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/grimace.jpg",
+      "upstream_blob": "5dba23f510d624d94332719f77716816cf3a9d8c",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/jd_vance.jpg",
+      "upstream_blob": "b32376fc27d5d293f1760af9825abb85abc39535",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/lil_jd.jpg",
+      "upstream_blob": "01d26978da1ed172887c24063f23fc2bc3319267",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/roblox.jpg",
+      "upstream_blob": "595a0234bea31fe58dd57a75abd9937ef9f90841",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/memes/toothless.jpg",
+      "upstream_blob": "1eb4fa52b937e140d40e0ec29861687be6c83fbb",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/pose/Lumine Idle cycle.vmd",
+      "upstream_blob": "31db30dce97ee571ca008e7ec7443769fea1752a",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_0_FrontZ.webp",
+      "upstream_blob": "db9ed476ae8969751f192c7dee6920c756e7170e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_1_Back-Z.webp",
+      "upstream_blob": "10a529c12af5f0f874e311e5c2b90c7c10d7c8dd",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_2_LeftX.webp",
+      "upstream_blob": "0e2c486a68edc80b48a9dac5929078768cae1b40",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_3_Right-X.webp",
+      "upstream_blob": "1631047a86fce06c77d9188ed4e93594b53b8cc2",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_4_UpY.webp",
+      "upstream_blob": "d2d3b7b28ec0cec19162452ee922691239645ef0",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/gray/Sky_AllSky_Overcast4_Low_Cam_5_Down-Y.webp",
+      "upstream_blob": "3cb86a0ac362c597662bdc9ee4b5d87f1936b26e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_0_FrontZ.webp",
+      "upstream_blob": "df05a3496b90ef37e071e6180d0092f62ccdf661",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_1_Back-Z.webp",
+      "upstream_blob": "6ba76abdfdd3c40101df9d367d296002639c97b8",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_2_LeftX.webp",
+      "upstream_blob": "8b07856a805d5421b458a3ef516339f86cf0bbdb",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_3_Right-X.webp",
+      "upstream_blob": "d6f3157017ed91a9167b3350c86fbe384589261f",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_4_UpY.webp",
+      "upstream_blob": "082800e9a93d783164ff0b188677f017f2bb7627",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/skybox/night/Night_Moon_Burst_Cam_5_Down-Y.webp",
+      "upstream_blob": "72a4c18027dce97e6a62ffe0f629eb5716c80ace",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_101.wav",
+      "upstream_blob": "ecdaa953cbd1844b8cd4315eb7eda52e27e40da6",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_102.wav",
+      "upstream_blob": "d508557bd753025ccfe53a81f2fa97b7d7522b9e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_111.wav",
+      "upstream_blob": "c477f5c4d012fcb5de3feea504df898423afc26d",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_113.wav",
+      "upstream_blob": "5ae208c9d1d3712f7aa8e8adc4505c0f379bc81c",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_135.wav",
+      "upstream_blob": "30b04b46faf2c6e277b4d6091a44e08e139d7087",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_173.wav",
+      "upstream_blob": "70eeab321a397d6b8ac4b9e0b34ac7746be2b86f",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_174.wav",
+      "upstream_blob": "2845ef0dee9ae8fc6c0086dba71070eda7cffd80",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_175.wav",
+      "upstream_blob": "d0f5e053d721f1ac2cd0391465d6a6eba6c44711",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/goldensun_214.wav",
+      "upstream_blob": "fd58d5521e0981e8546fe2805d4027ae59cf347e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_12.wav",
+      "upstream_blob": "2323f269fa183699e139570acf3bae9f7d967477",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_13.wav",
+      "upstream_blob": "fdd1442c7e4908e9ed8d583e6526c25e7606e7a0",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_14.wav",
+      "upstream_blob": "c43944278a680c01464770f166ce73eb415c9596",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_15.wav",
+      "upstream_blob": "a51077fe517cfbd19cacc255dadc2b7d153c0658",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_18.wav",
+      "upstream_blob": "f6eb93512cc5c6809a17bd5286bcadfd0a374107",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_51.wav",
+      "upstream_blob": "649699fd369be873868a5b9b7d90b2240afd48e9",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/metroidprime_UI_52.wav",
+      "upstream_blob": "467db3910871d6ab92d39207c6f2ed0bf7ad3f97",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/oot_dialogue_done.wav",
+      "upstream_blob": "6a34234919c2aeafa092707669810bab235d69cc",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/oot_dialogue_next.wav",
+      "upstream_blob": "33fdd8199850d2e5acaaa31c201bcc32798026ff",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/oot_scrub_crumble.wav",
+      "upstream_blob": "cacadcc22cfd623e9e0ced9a9dab82f00394a9a2",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_character_extrapower.wav",
+      "upstream_blob": "48eb4e459a4e6add7fa83f6b6361dc29548aa706",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_click.wav",
+      "upstream_blob": "f954d9c7094dce61735a1652155a8fb751643cec",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_correct.wav",
+      "upstream_blob": "ccb8c5177639581d7db9504547ab8de13c973364",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_drybones_crumble.wav",
+      "upstream_blob": "7513d1f1ac6246660cae2a2096cd5d31ae19787e",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_enemy_spikethrow.wav",
+      "upstream_blob": "a08dc150a9fd0766f26aa1565dea5bed1d69a082",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_flower.wav",
+      "upstream_blob": "f7b739399d6e7454d57b512f669c23c3cbf7779f",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_ghost.wav",
+      "upstream_blob": "ebb3f365d56db25c3420737659415b1994e00832",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_mario_giantshellkick.wav",
+      "upstream_blob": "0a0a24ec0c8d4407e55c494496afc8775c6d8052",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_specialflower.wav",
+      "upstream_blob": "003a20ee0643ee82ff25b76425ac25f5031d0052",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/sound/smrpg_wrong.wav",
+      "upstream_blob": "f7a026c94201bf07dca79effa1b1c4034c3926c1",
+      "reason": "Third-party media expressly excluded from the license in NOTICE"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "crates/desktop/artcraft/icons/128x128.png",
+      "upstream_blob": "116bfed7df89890a3d3ceb24579942a02b5828c2",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/128x128@2x.png",
+      "upstream_blob": "173f813f3624c436313f66d0089a54891541be40",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/32x32.png",
+      "upstream_blob": "c18067bfb88f5c0e18104b6c77f90c1fc5e6a3bc",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/64x64.png",
+      "upstream_blob": "83a6072f9a541a0b8bd7491990f5d4db09ad0055",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square107x107Logo.png",
+      "upstream_blob": "2fc1f6e9f601f3dea31734f194122d7cd0f53db6",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square142x142Logo.png",
+      "upstream_blob": "0eb82df12199b3f76eefd2dcabada05693e5944d",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square150x150Logo.png",
+      "upstream_blob": "0ccc2a79deb208007c56e283f318427de8e567b3",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square284x284Logo.png",
+      "upstream_blob": "6ef7abf8e9f4903d80a2366726c8e7709787b1d5",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square30x30Logo.png",
+      "upstream_blob": "e248d309dead0e737b86ba1f2d68bd5bebf5bb3e",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square310x310Logo.png",
+      "upstream_blob": "0b56183cb093a4ce3261bf72d4a093ee9bc99204",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square44x44Logo.png",
+      "upstream_blob": "a3e1372c7e8046a94047678a6b89475ab846db12",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square71x71Logo.png",
+      "upstream_blob": "b1c063858c89290783b68fd19430137ec6a43681",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/Square89x89Logo.png",
+      "upstream_blob": "f19a6f157d02d133243a4bedebc3c8787e6711cc",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/StoreLogo.png",
+      "upstream_blob": "dc6ffaccf64c618d383637303dfdb57f5176a7ce",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-hdpi/ic_launcher.png",
+      "upstream_blob": "856cfae2d054113555bf45b4601999f2af4ae108",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-hdpi/ic_launcher_foreground.png",
+      "upstream_blob": "c8a4a70e4ae81ecf7fbbe597372284b87ebbba0a",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-hdpi/ic_launcher_round.png",
+      "upstream_blob": "53d0e0730a54825e9795fa1beb8efeaf534a7040",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-mdpi/ic_launcher.png",
+      "upstream_blob": "9725b62e2ace0533cc0f2f199292bba6df2842ca",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-mdpi/ic_launcher_foreground.png",
+      "upstream_blob": "f6fcb3164d43ce7a20332beb5bea52d77839b1ab",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-mdpi/ic_launcher_round.png",
+      "upstream_blob": "a6c72fcd49a42b37188b9e6249e67806a06ef68b",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xhdpi/ic_launcher.png",
+      "upstream_blob": "41fa81c6060ff5dfabf0969b2b32a009ca59c1cb",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xhdpi/ic_launcher_foreground.png",
+      "upstream_blob": "48621615cabba8c988de852dd2b1bb43e8fdd39c",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xhdpi/ic_launcher_round.png",
+      "upstream_blob": "f0b395e4d0264a374bc518a13459bfbf758bfc9f",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxhdpi/ic_launcher.png",
+      "upstream_blob": "16af70ba1b3ba7e75d18cb5334474e23b7ce6814",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxhdpi/ic_launcher_foreground.png",
+      "upstream_blob": "5009ea64c25e0aefa02e90d95951c6d52d991dfc",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxhdpi/ic_launcher_round.png",
+      "upstream_blob": "eb5f386cb32ec275323ff4360f29877d2fdb9905",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxxhdpi/ic_launcher.png",
+      "upstream_blob": "57ee1b82b846f135a49aec085b0c8b657d264a37",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxxhdpi/ic_launcher_foreground.png",
+      "upstream_blob": "18a9b95959b6c5e5cd9893137c044a044d0ad91c",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/android/mipmap-xxxhdpi/ic_launcher_round.png",
+      "upstream_blob": "938f52ab5edf58ae30547e77245c063e4db2c336",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/icon.icns",
+      "upstream_blob": "af8d8772d506cb212eb28257444947ab01d7539c",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/icon.ico",
+      "upstream_blob": "b21c9a79167108296998a01e101e6ad676c26925",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/icon.png",
+      "upstream_blob": "4bbac0d9f02b184220eca5e243e2ae8ef3097e3b",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-20x20@1x.png",
+      "upstream_blob": "83a8a3d7b04a82aeb91112df6eef1eaf83e023f8",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-20x20@2x-1.png",
+      "upstream_blob": "3abc7555872cee879e29a17b157e079888358272",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-20x20@2x.png",
+      "upstream_blob": "3abc7555872cee879e29a17b157e079888358272",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-20x20@3x.png",
+      "upstream_blob": "1e12852a9af3101008af994dc0977cb9dfbb24ab",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-29x29@1x.png",
+      "upstream_blob": "760c0b97292685dede2e912236532ab897edc7f6",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-29x29@2x-1.png",
+      "upstream_blob": "5ec8ecd518d6f26d9036136e135513c1ca89e558",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-29x29@2x.png",
+      "upstream_blob": "5ec8ecd518d6f26d9036136e135513c1ca89e558",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-29x29@3x.png",
+      "upstream_blob": "40c0eb59defd88d57de29cf29e8d5e90423351ab",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-40x40@1x.png",
+      "upstream_blob": "3abc7555872cee879e29a17b157e079888358272",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-40x40@2x-1.png",
+      "upstream_blob": "718c6ec6fc13335d51c9985377d7a41cea5276a2",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-40x40@2x.png",
+      "upstream_blob": "718c6ec6fc13335d51c9985377d7a41cea5276a2",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-40x40@3x.png",
+      "upstream_blob": "66eed1332b4b93a2cc777abf3590f65802a0faf7",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-512@2x.png",
+      "upstream_blob": "b7e74ba36f9b90cff724ad1852903c3ca7992a3a",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-60x60@2x.png",
+      "upstream_blob": "66eed1332b4b93a2cc777abf3590f65802a0faf7",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-60x60@3x.png",
+      "upstream_blob": "66bc8a940856a63895ff149901ec140e8eb651e7",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-76x76@1x.png",
+      "upstream_blob": "99d12dc7eddc64ae230006b15278a92976b9e80c",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-76x76@2x.png",
+      "upstream_blob": "6147d0796a94a7895745dcbfab2ee582206eeeb8",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "crates/desktop/artcraft/icons/ios/AppIcon-83.5x83.5@2x.png",
+      "upstream_blob": "51911b2ca2df2bdec9af4fb2c051d95fdd342a91",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/artcraft-icon.svg",
+      "upstream_blob": "eca1f3f7fcbc3d618150d13903d42bd29b177835",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/gifs/artcraft-logo-load.gif",
+      "upstream_blob": "6d5e2bcac26b0a18e67ae6b621b9653a9959ca00",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/alibaba.svg",
+      "upstream_blob": "a4bb382a6359b82c581fd3e7fb7169fe8fba1657",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/artcraft.svg",
+      "upstream_blob": "3fefcd113e4593bcc3d25359cbb591ae9e233955",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/blackforestlabs.svg",
+      "upstream_blob": "12a4ba1d760a458b257abea03e1154999d917b8d",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/bytedance.svg",
+      "upstream_blob": "dec27435c1a2714f35db0ab5d40a4a2894fd7450",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/alibaba.svg",
+      "upstream_blob": "bb458d7ed019ddff05f12b4ccc99c140325f8a2c",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/bytedance.svg",
+      "upstream_blob": "6921097dac4f8c5cc072049e8c0b217331cb53c5",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/fal.svg",
+      "upstream_blob": "d06b8054c0b436ce4f0a8082a01f574b5568d40f",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/google.svg",
+      "upstream_blob": "e8e0f867bdea446a77dce127bd44383a618fa0ec",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/kling.svg",
+      "upstream_blob": "199e2804d1bcc06629ea78af1d1406fcf9213cb4",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/meshy.svg",
+      "upstream_blob": "dd6bdd557aede17977e7b452cbcc9e97accf7cbf",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/minimax.svg",
+      "upstream_blob": "beb7adb86ec70eb994e17e95fbae1a08ef70c31d",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/stability.svg",
+      "upstream_blob": "4ad0535dff861c937cc1bc68763c21049fdfc5ba",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/tencent.svg",
+      "upstream_blob": "42edd6cd94c43c3d4ca6ef2fce956a6b24455040",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/tripo.svg",
+      "upstream_blob": "748a22b0af78b3fd81e7a1c7c727a8ceefefac48",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/color/vidu.svg",
+      "upstream_blob": "f3d890240deef944ecf33ac60905d922102a4bcb",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/fal.svg",
+      "upstream_blob": "c41076f91132acb36a159f857769e2e54d4dad4e",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/generic.svg",
+      "upstream_blob": "1c8166697d40d8479b9dfb079e7667729ce6ea8d",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/google.svg",
+      "upstream_blob": "87736bbe099121b161fc8425190a6c33270ea880",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/grok.svg",
+      "upstream_blob": "efb1a6183cbd9d1b68471805dc6c663e2a6fd7ff",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/higgsfield.svg",
+      "upstream_blob": "de89784862cc152526d65a9a0d72986c6783c399",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/hyper3d.svg",
+      "upstream_blob": "aa99495e5fec4b9ff599c8647cccee68ba176d4a",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/kling.svg",
+      "upstream_blob": "32fb6bed29532ece7d23e910b61a653a50ce3fb3",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/krea.svg",
+      "upstream_blob": "d112dc3eab3fd25a41d2911519796c10b0af6d36",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/meshy.svg",
+      "upstream_blob": "da77f22eb22b0cda26e68f2aaf9265ac04867cb1",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/midjourney.svg",
+      "upstream_blob": "e59e3b0709f80a32a042074719f5face5d1b4321",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/minimax.svg",
+      "upstream_blob": "1d32449ab8fb0fe9a6c50006a41e67ef49c8dd1c",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/openai.svg",
+      "upstream_blob": "50d94d6c10850b193390316ae8479569227c5e10",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/openart.svg",
+      "upstream_blob": "f47a86e82d14af0f116fee66d36424b0ed61c133",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/recraft.svg",
+      "upstream_blob": "b4ea390a729bd75afe55471cc9a148a5b6cf5771",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/replicate.svg",
+      "upstream_blob": "48f148af26cab5c426b87cf9988518ab748111fd",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/suno.svg",
+      "upstream_blob": "7aceb6d56b6ef86d75bdcafeb790b917189c8660",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/tencent.svg",
+      "upstream_blob": "724a81502893725fabe74ef9c7dd5b04d1a74812",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/tensorart.svg",
+      "upstream_blob": "d7e32012d4a3207dfdc659a4b4d76534e03ff5fe",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/tripo.svg",
+      "upstream_blob": "40f4c371903b274364490daaa36dfa3cf227f778",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/vidu.svg",
+      "upstream_blob": "0cb11823b4c9bea60f0984ee8748457a51894c03",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/images/services/worldlabs.svg",
+      "upstream_blob": "795cf7d0006c6d9163fb447b56db36f5e7962b16",
+      "reason": "Provider trademark artwork outside project license"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/logo/artcraft-icon.png",
+      "upstream_blob": "ded60e7ef4deb53397c523888fea8585c27bca51",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/logo/artcraft-logo-color-black.svg",
+      "upstream_blob": "e28a3ff4d8b096513d877ca1d5eab3a3e6b9d381",
+      "reason": "Independent application icon/brand mark"
+    },
+    {
+      "path": "frontend/apps/artcraft/app/public/resources/logo/artcraft-logo-color-white.svg",
+      "upstream_blob": "7906a3eb06cf72001b9e33dc2099018b90dfa6f3",
+      "reason": "Independent application icon/brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "frontend/apps/artcraft/app/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/desktop/artcraft/tauri.conf.json": 1,
+    "crates/desktop/artcraft/tauri-mac.conf.json": 1
+  }
+}

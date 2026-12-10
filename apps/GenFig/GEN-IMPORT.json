@@ -1,0 +1,219 @@
+{
+  "app": "GenFig",
+  "upstream": "storytold/figcraft",
+  "commit": "90fb5a16f8b3cb970db046bb15b91b9b9a35020a",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "360c12b61568ef50808e731c98ae84110ea6f674dc34ac1ecb05d7abb9a6079a",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "8428a6db3f631b4fd4fbcf8c78e3d92095cefe7e741e6783865c65a940d85cb1"
+  },
+  "upstream_tree_files": 2120,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "7ebc00be14a63db6137017aeae564ecd4dcf38a3",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/figcraft-1024.png",
+      "upstream_blob": "02dc35d4dc924dc42ce03800a787324836cc2ef1",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-128.png",
+      "upstream_blob": "fccb9dd1c7b788ee9ed8d6ce5f200c61752d680a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-16.png",
+      "upstream_blob": "fc206ae3d9e09fb93aeb0a8e143d714d9c1cd34c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-256.png",
+      "upstream_blob": "7cefb3cae3478119aa9eba2d314d017d4fd4e5c4",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-32.png",
+      "upstream_blob": "0fc0cc42d1d519f6957e1b3b68f212f100814210",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-48.png",
+      "upstream_blob": "5c2f46eacca476fbe9cfae0a8b7520a1ef084b62",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-512.png",
+      "upstream_blob": "f5aed87ce554958461eb328ff9828731d8ccc37e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-64.png",
+      "upstream_blob": "a862ed22495622533f5f7f900ff2040a387ce2ed",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-1024.png",
+      "upstream_blob": "5557047425a6a1260df9c7be3f719e499ff14540",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-128.png",
+      "upstream_blob": "cba976dfd140a6e04c6bda11054ed183c96e7f8c",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-16.png",
+      "upstream_blob": "3fd00b41ccad010d8ba34f27bf9c901a0fdd888b",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-256.png",
+      "upstream_blob": "a8385a99eabdf177cd801a9879e4e3ed9eb1b3d6",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-32.png",
+      "upstream_blob": "0baa38e887bf202da6c8ccf2c0df8a0d90a2e103",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-48.png",
+      "upstream_blob": "bd0115a99aa1f95124631d931d2626717611a8f4",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-512.png",
+      "upstream_blob": "5c8c7bc94918a78b517548581b715b3979743764",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly-64.png",
+      "upstream_blob": "2561115896d3a1458db75d460b53672581fb3b23",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly.icns",
+      "upstream_blob": "71df9e7d6e68dbcd84e46534c82ece57384e4f03",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly.ico",
+      "upstream_blob": "395a4ac66e42cd7fd45c71d399f43a6d492ec07e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-nightly.png",
+      "upstream_blob": "14f87bbb2c7942f462d3475a506d5586fbeacf71",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft-small.svg",
+      "upstream_blob": "5df77c8ed72bf54e33e475824bf84b8627451069",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft.ico",
+      "upstream_blob": "c170c6e5304022849a2dc16b3c1da6e2d9dae3d9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/figcraft.svg",
+      "upstream_blob": "de38c9324e79931dd12d80842c7528f22f1ba6b2",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "48be0b9b1287df17e12876d79e4324d2ec09a2b9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "60012d3f49ec4cd34d406ef5671c7a9213e68695",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "671743624501ff3c20e0d2654c655b5a6275f474",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "a677809e1e131838e9ae61b9b6582bba23596401",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "2668739415f085931465e023f8001ec051e1d911",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "6059cfd43f82902721451936a231fc5ac9a1601f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png",
+      "upstream_blob": "c3e797272d30d49e0071eb633ec83ef3ceddfb8e",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.figcraft.svg",
+      "upstream_blob": "b58f029ddf85f92b3d7a3a4763026c0994e5ed1a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/figcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/channel.rs": 4
+  }
+}

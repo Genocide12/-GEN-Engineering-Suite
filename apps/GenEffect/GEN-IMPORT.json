@@ -1,0 +1,169 @@
+{
+  "app": "GenEffect",
+  "upstream": "storytold/effectcraft",
+  "commit": "92b60146a0c2fc2cf2110975a1e831242121f78f",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "2da01426cc958cdac55d837acf12ea2966c5b022897be58fca2f09bcc749a563",
+    "LICENSE-APACHE": "eb3d7b5485466acbd81f2b496f595ab637d2792e268206b27d99e793bdb67549",
+    "NOTICE": "08a0405cfdf8864c1829f0e678370a6d6fdf5c38d5844bdfc7cfdf615a4a3341"
+  },
+  "upstream_tree_files": 1803,
+  "excluded": [
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "dae1eb5e0f7eef424121c24a0e0d6370991fb35b",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/effectcraft-1024.png",
+      "upstream_blob": "8635334abfea5cfec2b5afc4c8f4c5e28c7e978f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-macos-512.png",
+      "upstream_blob": "8f34aeb62aadeec3752b22bdfbcd47d678463359",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-nightly-1024.png",
+      "upstream_blob": "09545ce0c44ee542af30bd82afd4831bd708f758",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-nightly-macos-512.png",
+      "upstream_blob": "7aaa12589e2ed6f2ad5fadc5c9705c9f36d57619",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-nightly.icns",
+      "upstream_blob": "f346acf71e2681f40c688660f812c19b3078d0d4",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-nightly.ico",
+      "upstream_blob": "cb98257706fc0fadc9cc8c0fedc36ac66fb0ecb1",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-nightly.png",
+      "upstream_blob": "2754fac7d3ab5e8237b229fec7a744b0b220da96",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft-small.svg",
+      "upstream_blob": "150ac8f93ea8b94b9b1d2082d8fa7d0138395a7d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft.icns",
+      "upstream_blob": "919d6876a766512b7d1164c197b3763c32014846",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft.ico",
+      "upstream_blob": "35cd557c9aa7c08d3e45b4d56c4b400aa3e99dd5",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/effectcraft.svg",
+      "upstream_blob": "3cf53a2fc90fbe4eaaa6399ac74bea6f20e3bda8",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "e41b16be4d826b866c860615a54401377f6acc03",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "639ebefef750cd8704fb0b81bf83a607c05a3a9a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "74d211bfc2eda99855490e48954216c2cdf862b7",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "291feff664d2030bb63ee15a908695f0d187205f",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "e477dc25f64298cbcf52ce2b59272f6ffd76d8e0",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "be56e1aa02f7639bc9b10fea2b15430c6993eba5",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "6c2337754cb3f2d2d096bd0bdc3778145321dc04",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png",
+      "upstream_blob": "2b3b2e971c9342ec0ae86c976be7019dd16aa8fe",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.effectcraft.svg",
+      "upstream_blob": "150ac8f93ea8b94b9b1d2082d8fa7d0138395a7d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/effectcraft-web/web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/channel.rs": 2
+  }
+}

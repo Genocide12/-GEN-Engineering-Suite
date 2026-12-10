@@ -1,0 +1,159 @@
+{
+  "app": "GenDeck",
+  "upstream": "storytold/deckcraft",
+  "commit": "d35f2a87829daacc876cc76e3a057bbd02030a21",
+  "license": "MIT OR Apache-2.0 for upstream code; see unchanged NOTICE for exceptions",
+  "legal_sha256": {
+    "LICENSE-MIT": "90e96fef569474cd526350e716e4b05dd32f179ca96d39d61e6b928485e35406",
+    "LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "NOTICE": "9d534a3f61afee6f3469b54c2da28411337599cc2eddf1bb5f268f7824cb99b3"
+  },
+  "upstream_tree_files": 728,
+  "excluded": [
+    {
+      "path": "assets/app-icon/icon-source.deckcraft",
+      "upstream_blob": "08a82ede4007c8ae3da3d2879b5d1a002b1b6267",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    },
+    {
+      "path": "assets/app-icon/nightly-provenance.json",
+      "upstream_blob": "843262e1617fd9d4b85b4a461c709a88043fb0ab",
+      "reason": "Upstream icon-authoring source or stale icon provenance metadata"
+    }
+  ],
+  "replaced_artwork": [
+    {
+      "path": "assets/app-icon/deckcraft-1024.png",
+      "upstream_blob": "6134c9d8b18251270ced1c6f4aeada280ca0ae3a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft-mark.svg",
+      "upstream_blob": "75a567d206ffb872eb8ef8f5bbe1ed4765a34766",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft-nightly-1024.png",
+      "upstream_blob": "f6ab7e29471c2d7e427713cac83801806cfcc3dd",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft-nightly.icns",
+      "upstream_blob": "6a37040c3ea446d27a28a7ac19563e7253124e42",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft-nightly.ico",
+      "upstream_blob": "69174a3f3553d5bd3c0b6431d766b31c5e90e90a",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft-nightly.png",
+      "upstream_blob": "10dabf61858f57aa20e0834e6f6c28a799f97710",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft.icns",
+      "upstream_blob": "1ab212cacdbdadfced53109cea5f0f2723502697",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/deckcraft.ico",
+      "upstream_blob": "769cd6c9452551bca040ecd2c06614da478262f8",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "3dc9d118f82ad2ea969bd3102f0bb8ee4ac3b2ba",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/16x16/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "ea75fa366d032b91ed6587925e335f77acf998c6",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/24x24/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "4da5257723045b042d6d85fb239aad3b1be650ac",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "04471353e289f3d7bac70eb1ce3318edf18b3d33",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/32x32/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "c31b66c1889534560d760ad657ed840af6e6122d",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/48x48/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "970fb822c29b13ff2c400ce36515473a079d7767",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/512x512/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "1602e0a27463c349fcf64fc8f2247de17955d5f9",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png",
+      "upstream_blob": "6b9f05d42b3437ee5a8c4b7e29c15ec8d1662965",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "assets/app-icon/hicolor/scalable/apps/ai.storyteller.deckcraft.svg",
+      "upstream_blob": "5cd0a426378d0a09532e6255c51468a404949159",
+      "reason": "Independent application icon"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.png",
+      "upstream_blob": "8cfb31d940f6663ecaf93da2bc04c5904704b4af",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo-white.svg",
+      "upstream_blob": "4af80f757045619475435b3ec52dbf5ed6d15cf7",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.png",
+      "upstream_blob": "a4d1544caa4c8b8dae14e1d10d79afa197261e3b",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-logo.svg",
+      "upstream_blob": "d63f3eae1b78ec78c2d3c95ce697d2330446cf73",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.png",
+      "upstream_blob": "27664bc119d2b485ba6fee213ee749df658ab508",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark-black.svg",
+      "upstream_blob": "6394353783591b1bd88b4376cbd890ffe16b2077",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.png",
+      "upstream_blob": "dbb3dc08955f8214561c7922730e78266600aa36",
+      "reason": "Upstream brand mark"
+    },
+    {
+      "path": "docs/brand/artcraft-mark.svg",
+      "upstream_blob": "72e191f8ab8a4e142c2ee860bc21ee3e074723fc",
+      "reason": "Upstream brand mark"
+    }
+  ],
+  "web_title_changes": [
+    "apps/deckcraft-web/index.html"
+  ],
+  "native_executables": "upstream compatibility identifiers preserved in the source snapshot",
+  "verified_builds": [],
+  "native_display_title_changes": {
+    "crates/ui-egui/src/os_window.rs": 2
+  }
+}
