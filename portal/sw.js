@@ -5,8 +5,13 @@ const assets=/*__GEN_SHELL_ASSETS__*/[];
 const owned=new Set(assets.map(file=>new URL(file,self.registration.scope).href));
 
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>
-    cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll(assets.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})));
+    // Installed launchers can keep a client open for a long time. Publish only after
+    // the whole new shell is cached; this worker never intercepts editor requests.
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{

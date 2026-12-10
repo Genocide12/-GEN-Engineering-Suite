@@ -71,5 +71,11 @@ install.addEventListener('click',async()=>{
 });
 window.addEventListener('appinstalled',clearInstall);
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Portal offline setup:',error));
+  const hadController=Boolean(navigator.serviceWorker.controller);
+  let refreshed=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    // Only the catalog loads this script. Don't reload an editor or clear saved data.
+    if(hadController && !refreshed){ refreshed=true; window.location.reload(); }
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>console.warn('Portal offline setup:',error));
 }

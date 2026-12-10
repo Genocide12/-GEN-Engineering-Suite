@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -52,4 +53,24 @@ test('web assets are explicit and a missing distribution prevents deployment', a
   const catalog=await readJson(path.join(dir,'out','catalog.json'));
   assert.equal(catalog.find(x=>x.name==='GenCAD').webUrl,'./apps/GenCAD/');
   assert.deepEqual(await readdir(path.join(dir,'out','apps')),['GenCAD']);
+});
+
+test('worker activates only after the new catalog is cached and leaves editors alone', async()=>{
+  const worker=await readFile(path.join(here,'sw.js'),'utf8');
+  const code=worker.replace('/*__GEN_SHELL_ASSETS__*/[]','["./","./catalog.json"]');
+  const handlers={};
+  const scope='https://launcher.test/';
+  let skipCount=0;
+  let resolvePrime;
+  const primed=new Promise(resolve=>{resolvePrime=resolve;});
+  const self={registration:{scope},addEventListener:(name,fn)=>{handlers[name]=fn;},skipWaiting:async()=>{skipCount++;}};
+  runInNewContext(code,{self,URL,Request,caches:{open:async()=>({addAll:async()=>primed})}});
+  let installed;
+  handlers.install({waitUntil(promise){installed=promise;}});
+  await Promise.resolve();
+  assert.equal(skipCount,0,'must not activate a half-cached launcher');
+  resolvePrime();
+  await installed;
+  assert.equal(skipCount,1,'an already installed client should not block an update');
+  handlers.fetch({request:new Request(scope+'apps/GenCAD/data.wasm'),respondWith(){assert.fail('worker must not intercept an editor asset');}});
 });
