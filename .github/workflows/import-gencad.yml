@@ -1,24 +1,16 @@
-name: GenCAD Windows CI
+name: GenCAD isolated Windows package recovery
 on:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - 'apps/GenCAD/**'
-      - '.github/workflows/import-gencad.yml'
   push:
-    branches: [main, 'gen/**']
-    paths:
-      - 'apps/GenCAD/**'
-      - '.github/workflows/import-gencad.yml'
+    branches: [ci/gencad-windows-package-recovery]
 permissions:
   contents: read
 concurrency:
-  group: gencad-windows-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: gencad-windows-package-recovery
+  cancel-in-progress: false
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     defaults:
       run:
         shell: pwsh
