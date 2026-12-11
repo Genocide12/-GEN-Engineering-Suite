@@ -22,7 +22,19 @@ const server = createServer(async (req,res)=>{
     const url = new URL(req.url,host);
     assert.ok(url.pathname.startsWith(mount), 'prefix');
     const suffix=decodeURIComponent(url.pathname.slice(mount.length));
-    const file=await realpath(resolve(root,suffix || 'index.html'));
+    let file;
+    try {
+      file=await realpath(resolve(root,suffix || 'index.html'));
+    } catch (error) {
+      // GenPhoto explicitly treats absent served fonts as normal. Model a host
+      // with zero optional fonts without suppressing any failed asset request.
+      if (name==='GenPhoto' && url.pathname===mount+'fonts/manifest.txt' && error.code==='ENOENT') {
+        res.writeHead(204,{'Content-Type':'text/plain; charset=utf-8'});
+        res.end();
+        return;
+      }
+      throw error;
+    }
     assert.ok(file.startsWith(root+sep) && (await stat(file)).isFile(), 'file');
     res.writeHead(200,{'Content-Type':contentTypes[extname(file)] ?? 'application/octet-stream'});
     res.end(await readFile(file));
