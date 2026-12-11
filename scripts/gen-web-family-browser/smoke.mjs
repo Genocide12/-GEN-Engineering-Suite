@@ -40,8 +40,12 @@ try {
     '--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
   ]});
   const result=[];
-  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
-    const context=await browser.newContext({viewport,hasTouch:viewport.width<500});
+  const profiles=[{viewport:{width:1280,height:800}},name==='GenDeck'
+    ? {viewport:{width:393,height:659},hasTouch:true,isMobile:true,deviceScaleFactor:3}
+    : {viewport:{width:390,height:844},hasTouch:true}];
+  for(const profile of profiles){
+    const {viewport}=profile;
+    const context=await browser.newContext(profile);
     const page=await context.newPage();
     const errors=[], wasm=[], failed=[], external=[];
     await page.route('**/*',route=>{
@@ -87,6 +91,19 @@ try {
         assert.ok(Number.isInteger(edit.before));
         assert.equal(edit.after,edit.before+1,'the editor must create a real slide');
         assert.equal(edit.hasTitle,true,'the new slide must contain the supplied title');
+        if (profile.deviceScaleFactor===3) {
+          await page.waitForFunction(({width,height})=>{
+            const c=document.querySelector('#gendeck_canvas');
+            return c?.width===width && c?.height===height;
+          },{width:viewport.width*3,height:viewport.height*3});
+          await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          // The visible New Slide primary button in the Home ribbon of this phone viewport.
+          await page.touchscreen.tap(194,95);
+          await page.waitForFunction(async(expected)=> (await (window.gendeck??window.deckcraft).docInspect()).slides.length===expected,edit.after+1,{timeout:10_000});
+          const afterTouch=await page.evaluate(async()=> (await (window.gendeck??window.deckcraft).docInspect()).slides.length);
+          assert.equal(afterTouch,edit.after+1,'toolbar touch must add another real slide');
+          edit.afterTouch=afterTouch;
+        }
       }
       assert.deepEqual(errors,[]);
       assert.deepEqual(failed,[]);

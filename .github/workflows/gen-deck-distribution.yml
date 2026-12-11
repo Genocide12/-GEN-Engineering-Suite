@@ -2,7 +2,7 @@ name: GenDeck browser distribution verification
 
 on:
   push:
-    branches: ['dot/gendeck-release-notices']
+    branches: ['dot/gendeck-touch-release']
     paths:
       - 'apps/GenDeck/**'
       - 'scripts/gen-web-family*'
@@ -58,7 +58,9 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Compile real browser target with original notices
         run: python3 scripts/gen-web-family.py build "$APP" "$RUNNER_TEMP/gen-web/$APP" --install
-      - name: Boot editor at project subpath, desktop and narrow touch viewports
+      - name: Verify the canvas measurement guard
+        run: node --test apps/GenDeck/apps/gendeck-web/canvas-pixels.test.cjs
+      - name: Boot editor at project subpath, desktop and narrow DPR3 touch viewports
         run: |
           set -euo pipefail
           export CHROME_BIN=$(command -v google-chrome || command -v chromium)
