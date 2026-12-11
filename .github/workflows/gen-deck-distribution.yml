@@ -2,7 +2,7 @@ name: GenDeck browser distribution verification
 
 on:
   push:
-    branches: ['dot/gendeck-release-notices']
+    branches: ['dot/gendeck-touch-release']
     paths:
       - 'apps/GenDeck/**'
       - 'scripts/gen-web-family*'
@@ -58,13 +58,23 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Compile real browser target with original notices
         run: python3 scripts/gen-web-family.py build "$APP" "$RUNNER_TEMP/gen-web/$APP" --install
-      - name: Boot editor at project subpath, desktop and narrow touch viewports
+      - name: Verify the canvas measurement guard
+        run: node --test apps/GenDeck/apps/gendeck-web/canvas-pixels.test.cjs
+      - name: Boot editor at project subpath, desktop and narrow DPR3 touch viewports
         run: |
           set -euo pipefail
           export CHROME_BIN=$(command -v google-chrome || command -v chromium)
           test -x "$CHROME_BIN"
           npm --prefix scripts/gen-web-family-browser ci --ignore-scripts --no-audit --no-fund
           npm --prefix scripts/gen-web-family-browser test -- "$APP" "$RUNNER_TEMP/gen-web/$APP"
+      - name: Preserve toolbar touch failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gendeck-toolbar-failure-${{ github.sha }}
+          path: ${{ runner.temp }}/gendeck-toolbar-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Check copied pinned dependency notices
         run: |
           cd "$RUNNER_TEMP/gen-web/GenDeck/GEN-LICENSES/licenses"
