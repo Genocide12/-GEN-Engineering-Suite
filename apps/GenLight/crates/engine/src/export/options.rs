@@ -328,7 +328,7 @@ pub struct RightsOverride {
     pub copyright: Option<String>,
     /// `Unknown` leaves `xmpRights:Marked` out of the file.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub copyright_status: Option<lightcraft_catalog::CopyrightStatus>,
+    pub copyright_status: Option<genlight_catalog::CopyrightStatus>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage_terms: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

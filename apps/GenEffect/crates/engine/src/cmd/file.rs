@@ -513,7 +513,7 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
             let pcraft = path.to_ascii_lowercase().ends_with(".pcraft");
             let read = if pcraft { s.services.read_pcraft(&path) } else { s.services.read_file(&path) };
             let bytes = match read {
-                Ok(b) if pcraft || craft_doc::sniff(&b) == Some(craft_doc::Kind::GenPhoto) => {
+                Ok(b) if pcraft || craft_doc::sniff(&b) == Some(craft_doc::Kind::PhotoCraft) => {
                     match import_pcraft_comp(s, &path, &b, retain) {
                         Ok((comp, made, notes)) => {
                             comps.push(comp);

@@ -390,7 +390,7 @@ impl ExportOptions {
                     }
                 }
                 "copyrightStatus" => {
-                    if v.as_str().and_then(lightcraft_catalog::CopyrightStatus::parse).is_none() {
+                    if v.as_str().and_then(genlight_catalog::CopyrightStatus::parse).is_none() {
                         return Err(bad("`rights.copyrightStatus` must be one of unknown|copyrighted|publicDomain".into()));
                     }
                 }
@@ -511,7 +511,7 @@ impl ExportOptions {
                     RightsOverride {
                         creator: text("creator"),
                         copyright: text("copyright"),
-                        copyright_status: r.get("copyrightStatus").and_then(Value::as_str).and_then(lightcraft_catalog::CopyrightStatus::parse),
+                        copyright_status: r.get("copyrightStatus").and_then(Value::as_str).and_then(genlight_catalog::CopyrightStatus::parse),
                         usage_terms: text("usageTerms"),
                         copyright_url: text("copyrightUrl"),
                     }

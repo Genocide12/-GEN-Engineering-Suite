@@ -16,7 +16,7 @@ const MAX_LAYER_PIXELS: u64 = 12 << 20;
 pub(crate) const MAX_INPUT_BYTES: u64 = geneffect_project::PCRAFT_MAX_INPUT;
 
 pub(crate) fn sniff(path: &str, bytes: &[u8]) -> bool {
-    path.to_ascii_lowercase().ends_with(".pcraft") || craft_doc::sniff(bytes) == Some(craft_doc::Kind::GenPhoto)
+    path.to_ascii_lowercase().ends_with(".pcraft") || craft_doc::sniff(bytes) == Some(craft_doc::Kind::PhotoCraft)
 }
 
 fn error(path: &str, e: impl std::fmt::Display) -> MediaError {

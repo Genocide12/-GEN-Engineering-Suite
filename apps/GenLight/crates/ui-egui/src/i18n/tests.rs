@@ -917,7 +917,7 @@ fn german_switches_via_menu_and_control_and_persists() {
     assert!(rules_label(&album, &catalog).ends_with(" “Ausgeschlossen”"), "{}", rules_label(&album, &catalog));
     let rules = genlight_catalog::RuleSet {
         mode: genlight_catalog::Match::All,
-        rules: vec![lightcraft_catalog::Rule::Field { field: "copyrightStatus".into(), op: "is".into(), value: serde_json::json!("publicDomain") }],
+        rules: vec![genlight_catalog::Rule::Field { field: "copyrightStatus".into(), op: "is".into(), value: serde_json::json!("publicDomain") }],
     };
     let public_domain = format!(" {}", choice_text_in(Locale::De, "copyrightStatus", "publicDomain"));
     assert!(rules_label(&rules, &catalog).ends_with(&public_domain), "{}", rules_label(&rules, &catalog));
