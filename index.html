@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-title" content="GEN Suite">
+  <meta name="description" content="GEN Engineering Suite: каталог приложений и подтверждённых сборок.">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <title>GEN Engineering Suite</title>
+</head>
+<body>
+  <main>
+    <header class="top"><div class="brand-mark" aria-hidden="true">G</div><div><h1>GEN Suite</h1><p>Единая экосистема приложений</p></div></header>
+    <section aria-labelledby="catalog-heading">
+      <div class="controls" hidden><span id="catalog-heading">Приложения</span><span id="count"></span>
+        <div><label for="search">Поиск по каталогу</label><input id="search" type="search" placeholder="Например, черчение или PDF" autocomplete="off"></div>
+        <div><label for="filter">Доступность</label><select id="filter"><option value="all">Все приложения</option><option value="web">Есть веб-сборка</option><option value="native">Есть настольная сборка</option></select></div>
+      </div>
+      <p id="notice" role="status">Загружаю каталог…</p>
+      <div class="grid" id="apps"></div>
+      <noscript>Включите JavaScript, чтобы открыть каталог.</noscript>
+    </section>
+    <dialog id="app-detail"><div id="app-detail-body"></div><form method="dialog"><button>Закрыть</button></form></dialog><footer><button id="install" hidden type="button">Установить портал</button><a href="./licenses.html">Лицензии</a><span>GEN Engineering Suite · независимый проект</span><a href="https://github.com/Genocide12/-GEN-Engineering-Suite">Репозиторий</a></footer>
+  </main>
+</body>
+</html>
