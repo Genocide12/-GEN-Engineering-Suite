@@ -276,7 +276,7 @@ fn web(args: &[String]) -> Result<(), String> {
     let serve = args.iter().position(|a| a == "--serve").map(|i| args.get(i + 1).and_then(|p| p.parse::<u16>().ok()).unwrap_or(8765));
     let profile = if dev { "dev" } else { "release" };
     let mut build = Command::new(env!("CARGO"));
-    build.args(["build", "--target", "wasm32-unknown-unknown", "-p", "genfilm-web", "--profile", profile]);
+    build.args(["build", "--locked", "--target", "wasm32-unknown-unknown", "-p", "genfilm-web", "--profile", profile]);
     run(&mut build)?;
     let out = Command::new("wasm-bindgen")
         .arg("--version")
