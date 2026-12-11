@@ -3715,588 +3715,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "genfilm"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "cpal",
- "craft",
- "eframe",
- "egui",
- "genfilm-engine",
- "genfilm-export",
- "genfilm-format",
- "genfilm-gpu",
- "genfilm-platform",
- "genfilm-project",
- "genfilm-render",
- "genfilm-time",
- "genfilm-ui-egui",
- "log",
- "objc2-foundation 0.3.2",
- "rfd",
- "serde_json",
- "thiserror 2.0.21",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "genfilm-audio-dsp"
-version = "0.21.1"
-dependencies = [
- "genfilm-testkit",
-]
-
-[[package]]
-name = "genfilm-automation"
-version = "0.21.1"
-dependencies = [
- "base64 0.23.1",
- "craft",
- "genfilm-engine",
- "genfilm-time",
- "image",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "genfilm-bitstream"
-version = "0.21.1"
-dependencies = [
- "craft-media",
-]
-
-[[package]]
-name = "genfilm-captions"
-version = "0.21.1"
-dependencies = [
- "craft-captions",
- "genfilm-color",
- "genfilm-project",
- "genfilm-text",
- "genfilm-time",
-]
-
-[[package]]
-name = "genfilm-cfb"
-version = "0.21.1"
-dependencies = [
- "craft-cfb",
-]
-
-[[package]]
-name = "genfilm-cli"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "genfilm-automation",
- "genfilm-codecs",
- "genfilm-engine",
- "genfilm-export",
- "genfilm-gpu",
- "genfilm-media",
- "genfilm-platform",
- "genfilm-project",
- "genfilm-render",
- "genfilm-testkit",
- "genfilm-time",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "genfilm-codecs"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-jpeg",
- "craft-media",
- "craft-video",
- "craft-y4m",
- "genfilm-bitstream",
- "genfilm-color",
- "genfilm-dng",
- "genfilm-frame",
- "genfilm-isobmff",
- "genfilm-matroska",
- "genfilm-media",
- "genfilm-testkit",
- "genfilm-time",
- "image",
- "log",
- "rayon",
- "serde_json",
- "symphonia 0.5.5",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genfilm-color"
-version = "0.21.1"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "genfilm-dng"
-version = "0.21.1"
-dependencies = [
- "craft-raw",
- "craft-tiff",
- "genfilm-dng",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfilm-edit"
-version = "0.21.1"
-dependencies = [
- "genfilm-geom",
- "genfilm-media",
- "genfilm-project",
- "genfilm-time",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfilm-engine"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft",
- "craft-asr",
- "craft-docpath",
- "craft-media",
- "genfilm-audio-dsp",
- "genfilm-captions",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-dng",
- "genfilm-edit",
- "genfilm-export",
- "genfilm-format",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-interchange",
- "genfilm-isobmff",
- "genfilm-media",
- "genfilm-project",
- "genfilm-render",
- "genfilm-scopes",
- "genfilm-testkit",
- "genfilm-text",
- "genfilm-time",
- "genfilm-tts",
- "image",
- "log",
- "rayon",
- "roxmltree",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genfilm-export"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-dpx",
- "craft-exr",
- "craft-jpeg",
- "craft-media",
- "craft-png",
- "craft-tga",
- "craft-tiff",
- "craft-video",
- "genfilm-audio-dsp",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-isobmff",
- "genfilm-media",
- "genfilm-project",
- "genfilm-render",
- "genfilm-testkit",
- "genfilm-text",
- "genfilm-time",
- "flate2",
- "image",
- "log",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "genfilm-format"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft-docpath",
- "craft-fcproj-format",
- "genfilm-media",
- "genfilm-project",
- "genfilm-time",
- "log",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
-]
-
-[[package]]
-name = "genfilm-frame"
-version = "0.21.1"
-dependencies = [
- "genfilm-color",
- "genfilm-time",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "genfilm-geom"
-version = "0.21.1"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "genfilm-golden"
-version = "0.21.1"
-dependencies = [
- "genfilm-color",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-gpu",
- "genfilm-media",
- "genfilm-project",
- "genfilm-render",
- "genfilm-testkit",
- "genfilm-time",
- "pollster 1.0.1",
- "wgpu",
-]
-
-[[package]]
-name = "genfilm-gpu"
-version = "0.21.1"
-dependencies = [
- "bytemuck",
- "genfilm-color",
- "genfilm-export",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-project",
- "genfilm-render",
- "genfilm-time",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "tempfile",
- "wgpu",
-]
-
-[[package]]
-name = "genfilm-interchange"
-version = "0.21.1"
-dependencies = [
- "craft-aaf",
- "craft-audio",
- "craft-prproj",
- "craft-timeline",
- "genfilm-cfb",
- "genfilm-color",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-project",
- "genfilm-time",
- "proptest",
- "roxmltree",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfilm-isobmff"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "genfilm-testkit",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "genfilm-matroska"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "genfilm-testkit",
- "serde_json",
-]
-
-[[package]]
-name = "genfilm-media"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-dpx",
- "craft-exr",
- "craft-hdr",
- "craft-media",
- "craft-media-source",
- "craft-psd",
- "craft-sniff",
- "craft-tga",
- "craft-tiff",
- "exr",
- "genfilm-color",
- "genfilm-dng",
- "genfilm-frame",
- "genfilm-testkit",
- "genfilm-time",
- "image",
- "png 0.18.1",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfilm-platform"
-version = "0.21.1"
-dependencies = [
- "craft-video",
- "genfilm-bitstream",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-export",
- "genfilm-frame",
- "genfilm-isobmff",
- "genfilm-media",
- "genfilm-project",
- "genfilm-render",
- "genfilm-testkit",
- "genfilm-time",
- "libc",
- "libloading",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-quartz-core 0.3.2",
- "objc2-video-toolbox",
- "tempfile",
- "windows",
-]
-
-[[package]]
-name = "genfilm-project"
-version = "0.21.1"
-dependencies = [
- "genfilm-color",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-time",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "genfilm-render"
-version = "0.21.1"
-dependencies = [
- "genfilm-audio-dsp",
- "genfilm-captions",
- "genfilm-color",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-media",
- "genfilm-project",
- "genfilm-text",
- "genfilm-time",
- "image",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genfilm-scopes"
-version = "0.21.1"
-dependencies = [
- "genfilm-color",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "genfilm-testkit"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "png 0.18.1",
- "tempfile",
-]
-
-[[package]]
-name = "genfilm-text"
-version = "0.21.1"
-dependencies = [
- "craft",
- "genfilm-color",
- "harfrust 0.12.0",
- "skrifa 0.44.0",
- "tempfile",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "genfilm-time"
-version = "0.21.1"
-dependencies = [
- "craft-time",
- "craft-timeline",
-]
-
-[[package]]
-name = "genfilm-tts"
-version = "0.21.1"
-dependencies = [
- "candle-core",
- "candle-nn",
- "genfilm-audio-dsp",
- "genfilm-tts-text",
- "rustls",
- "rustls-rustcrypto",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "genfilm-tts-text"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "genfilm-ui-egui"
-version = "0.21.1"
-dependencies = [
- "cpu-time",
- "craft",
- "craft-asr",
- "craft-behavior",
- "craft-ui",
- "display-info",
- "eframe",
- "egui",
- "egui_kittest",
- "genfilm-audio-dsp",
- "genfilm-captions",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-dng",
- "genfilm-edit",
- "genfilm-engine",
- "genfilm-export",
- "genfilm-frame",
- "genfilm-geom",
- "genfilm-gpu",
- "genfilm-interchange",
- "genfilm-media",
- "genfilm-platform",
- "genfilm-project",
- "genfilm-render",
- "genfilm-scopes",
- "genfilm-testkit",
- "genfilm-text",
- "genfilm-time",
- "genfilm-tts",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "genfilm-web"
-version = "0.21.1"
-dependencies = [
- "craft",
- "eframe",
- "egui",
- "genfilm-codecs",
- "genfilm-color",
- "genfilm-engine",
- "genfilm-format",
- "genfilm-frame",
- "genfilm-isobmff",
- "genfilm-media",
- "genfilm-time",
- "genfilm-ui-egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4730,6 +4148,588 @@ dependencies = [
  "typenum",
  "version_check",
  "zeroize",
+]
+
+[[package]]
+name = "genfilm"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "cpal",
+ "craft",
+ "eframe",
+ "egui",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-format",
+ "genfilm-gpu",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-time",
+ "genfilm-ui-egui",
+ "log",
+ "objc2-foundation 0.3.2",
+ "rfd",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "genfilm-audio-dsp"
+version = "0.21.1"
+dependencies = [
+ "genfilm-testkit",
+]
+
+[[package]]
+name = "genfilm-automation"
+version = "0.21.1"
+dependencies = [
+ "base64 0.23.1",
+ "craft",
+ "genfilm-engine",
+ "genfilm-time",
+ "image",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "genfilm-bitstream"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+]
+
+[[package]]
+name = "genfilm-captions"
+version = "0.21.1"
+dependencies = [
+ "craft-captions",
+ "genfilm-color",
+ "genfilm-project",
+ "genfilm-text",
+ "genfilm-time",
+]
+
+[[package]]
+name = "genfilm-cfb"
+version = "0.21.1"
+dependencies = [
+ "craft-cfb",
+]
+
+[[package]]
+name = "genfilm-cli"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "genfilm-automation",
+ "genfilm-codecs",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-gpu",
+ "genfilm-media",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "genfilm-codecs"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-jpeg",
+ "craft-media",
+ "craft-video",
+ "craft-y4m",
+ "genfilm-bitstream",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-matroska",
+ "genfilm-media",
+ "genfilm-testkit",
+ "genfilm-time",
+ "image",
+ "log",
+ "rayon",
+ "serde_json",
+ "symphonia 0.5.5",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genfilm-color"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "genfilm-dng"
+version = "0.21.1"
+dependencies = [
+ "craft-raw",
+ "craft-tiff",
+ "genfilm-dng",
+ "image",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfilm-edit"
+version = "0.21.1"
+dependencies = [
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
+ "proptest",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfilm-engine"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft",
+ "craft-asr",
+ "craft-docpath",
+ "craft-media",
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-edit",
+ "genfilm-export",
+ "genfilm-format",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-interchange",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-scopes",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
+ "genfilm-tts",
+ "image",
+ "log",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genfilm-export"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-dpx",
+ "craft-exr",
+ "craft-jpeg",
+ "craft-media",
+ "craft-png",
+ "craft-tga",
+ "craft-tiff",
+ "craft-video",
+ "flate2",
+ "genfilm-audio-dsp",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
+ "image",
+ "log",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "genfilm-format"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft-docpath",
+ "craft-fcproj-format",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
+ "log",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+]
+
+[[package]]
+name = "genfilm-frame"
+version = "0.21.1"
+dependencies = [
+ "genfilm-color",
+ "genfilm-time",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "genfilm-geom"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "genfilm-golden"
+version = "0.21.1"
+dependencies = [
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-gpu",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
+ "pollster 1.0.1",
+ "wgpu",
+]
+
+[[package]]
+name = "genfilm-gpu"
+version = "0.21.1"
+dependencies = [
+ "bytemuck",
+ "genfilm-color",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-time",
+ "image",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "tempfile",
+ "wgpu",
+]
+
+[[package]]
+name = "genfilm-interchange"
+version = "0.21.1"
+dependencies = [
+ "craft-aaf",
+ "craft-audio",
+ "craft-prproj",
+ "craft-timeline",
+ "genfilm-cfb",
+ "genfilm-color",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-time",
+ "proptest",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfilm-isobmff"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "genfilm-testkit",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "genfilm-matroska"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "genfilm-testkit",
+ "serde_json",
+]
+
+[[package]]
+name = "genfilm-media"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-dpx",
+ "craft-exr",
+ "craft-hdr",
+ "craft-media",
+ "craft-media-source",
+ "craft-psd",
+ "craft-sniff",
+ "craft-tga",
+ "craft-tiff",
+ "exr",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-frame",
+ "genfilm-testkit",
+ "genfilm-time",
+ "image",
+ "png 0.18.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfilm-platform"
+version = "0.21.1"
+dependencies = [
+ "craft-video",
+ "genfilm-bitstream",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-testkit",
+ "genfilm-time",
+ "libc",
+ "libloading",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-quartz-core 0.3.2",
+ "objc2-video-toolbox",
+ "tempfile",
+ "windows",
+]
+
+[[package]]
+name = "genfilm-project"
+version = "0.21.1"
+dependencies = [
+ "genfilm-color",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-time",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "genfilm-render"
+version = "0.21.1"
+dependencies = [
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-color",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-media",
+ "genfilm-project",
+ "genfilm-text",
+ "genfilm-time",
+ "image",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genfilm-scopes"
+version = "0.21.1"
+dependencies = [
+ "genfilm-color",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "genfilm-testkit"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "png 0.18.1",
+ "tempfile",
+]
+
+[[package]]
+name = "genfilm-text"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "genfilm-color",
+ "harfrust 0.12.0",
+ "skrifa 0.44.0",
+ "tempfile",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "genfilm-time"
+version = "0.21.1"
+dependencies = [
+ "craft-time",
+ "craft-timeline",
+]
+
+[[package]]
+name = "genfilm-tts"
+version = "0.21.1"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "genfilm-audio-dsp",
+ "genfilm-tts-text",
+ "rustls",
+ "rustls-rustcrypto",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "genfilm-tts-text"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "genfilm-ui-egui"
+version = "0.21.1"
+dependencies = [
+ "cpu-time",
+ "craft",
+ "craft-asr",
+ "craft-behavior",
+ "craft-ui",
+ "display-info",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "genfilm-audio-dsp",
+ "genfilm-captions",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-dng",
+ "genfilm-edit",
+ "genfilm-engine",
+ "genfilm-export",
+ "genfilm-frame",
+ "genfilm-geom",
+ "genfilm-gpu",
+ "genfilm-interchange",
+ "genfilm-media",
+ "genfilm-platform",
+ "genfilm-project",
+ "genfilm-render",
+ "genfilm-scopes",
+ "genfilm-testkit",
+ "genfilm-text",
+ "genfilm-time",
+ "genfilm-tts",
+ "image",
+ "log",
+ "pollster 1.0.1",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "web-time",
+]
+
+[[package]]
+name = "genfilm-web"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "eframe",
+ "egui",
+ "genfilm-codecs",
+ "genfilm-color",
+ "genfilm-engine",
+ "genfilm-format",
+ "genfilm-frame",
+ "genfilm-isobmff",
+ "genfilm-media",
+ "genfilm-time",
+ "genfilm-ui-egui",
+ "js-sys",
+ "log",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]

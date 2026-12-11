@@ -3039,6 +3039,288 @@ dependencies = [
 ]
 
 [[package]]
+name = "gensound"
+version = "0.21.0"
+dependencies = [
+ "chrono",
+ "clap",
+ "craft-audio",
+ "craft-control",
+ "craft-nightly",
+ "craft-update",
+ "eframe",
+ "egui",
+ "gensound-automation",
+ "gensound-engine",
+ "gensound-playback",
+ "gensound-ui-egui",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "rfd",
+ "serde_json",
+ "winit",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "gensound-au-host"
+version = "0.21.0"
+dependencies = [
+ "gensound-dsp",
+ "log",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensound-automation"
+version = "0.21.0"
+dependencies = [
+ "clap",
+ "craft-audio",
+ "craft-automation",
+ "craft-control",
+ "craft-mcp-server",
+ "gensound-engine",
+ "gensound-time",
+ "log",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensound-clap-host"
+version = "0.21.0"
+dependencies = [
+ "clap-sys",
+ "gensound-dsp",
+ "libc",
+ "libloading 0.9.0",
+ "log",
+ "serde",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "gensound-cli"
+version = "0.21.0"
+dependencies = [
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "craft-audio",
+ "gensound-automation",
+ "gensound-dsp",
+ "gensound-engine",
+ "log",
+ "same-file",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensound-dsp"
+version = "0.21.0"
+dependencies = [
+ "log",
+ "proptest",
+ "rustfft",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gensound-engine"
+version = "0.21.0"
+dependencies = [
+ "cfb",
+ "craft-aaf",
+ "craft-audio",
+ "craft-docpath",
+ "craft-score",
+ "craft-scraft-format",
+ "craft-xml",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-interchange",
+ "gensound-midi",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-time",
+ "gensound-video",
+ "gensound-vst3-host",
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winsafe",
+ "zip",
+]
+
+[[package]]
+name = "gensound-interchange"
+version = "0.21.0"
+dependencies = [
+ "cfb",
+ "craft-aaf",
+ "gensound-model",
+ "gensound-time",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensound-midi"
+version = "0.21.0"
+dependencies = [
+ "craft-midi",
+ "proptest",
+]
+
+[[package]]
+name = "gensound-mix"
+version = "0.21.0"
+dependencies = [
+ "craft-audio",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-midi",
+ "gensound-model",
+ "gensound-time",
+ "gensound-vst3-host",
+ "log",
+ "rayon",
+]
+
+[[package]]
+name = "gensound-model"
+version = "0.21.0"
+dependencies = [
+ "craft-scraft-format",
+]
+
+[[package]]
+name = "gensound-playback"
+version = "0.21.0"
+dependencies = [
+ "cpal",
+ "craft-audio",
+ "gensound-dsp",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-time",
+ "log",
+ "midir",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "gensound-time"
+version = "0.21.0"
+dependencies = [
+ "craft-time",
+]
+
+[[package]]
+name = "gensound-ui-egui"
+version = "0.21.0"
+dependencies = [
+ "craft-audio",
+ "craft-automation",
+ "craft-behavior",
+ "craft-control",
+ "craft-host",
+ "craft-keymap",
+ "craft-mime",
+ "craft-theme",
+ "craft-ui",
+ "craft-update",
+ "craft-window",
+ "egui",
+ "egui_extras",
+ "egui_kittest",
+ "gensound-au-host",
+ "gensound-clap-host",
+ "gensound-dsp",
+ "gensound-engine",
+ "gensound-midi",
+ "gensound-mix",
+ "gensound-model",
+ "gensound-playback",
+ "gensound-time",
+ "gensound-video",
+ "gensound-vst3-host",
+ "image",
+ "log",
+ "serde",
+ "serde_json",
+ "toml",
+ "web-time",
+ "zbus",
+]
+
+[[package]]
+name = "gensound-video"
+version = "0.21.0"
+dependencies = [
+ "craft-media",
+ "craft-video",
+ "proptest",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gensound-vst3-host"
+version = "0.21.0"
+dependencies = [
+ "gensound-dsp",
+ "libc",
+ "libloading 0.9.0",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "serde",
+ "thiserror 2.0.21",
+ "vst3",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "gensound-web"
+version = "0.21.0"
+dependencies = [
+ "craft-audio",
+ "craft-web-api",
+ "eframe",
+ "egui",
+ "gensound-engine",
+ "gensound-model",
+ "gensound-playback",
+ "gensound-ui-egui",
+ "js-sys",
+ "log",
+ "rfd",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6469,288 +6751,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead"
 dependencies = [
  "serde",
-]
-
-[[package]]
-name = "gensound"
-version = "0.21.0"
-dependencies = [
- "chrono",
- "clap",
- "craft-audio",
- "craft-control",
- "craft-nightly",
- "craft-update",
- "eframe",
- "egui",
- "log",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "rfd",
- "serde_json",
- "gensound-automation",
- "gensound-engine",
- "gensound-playback",
- "gensound-ui-egui",
- "winit",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "gensound-au-host"
-version = "0.21.0"
-dependencies = [
- "log",
- "serde",
- "gensound-dsp",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gensound-automation"
-version = "0.21.0"
-dependencies = [
- "clap",
- "craft-audio",
- "craft-automation",
- "craft-control",
- "craft-mcp-server",
- "log",
- "serde_json",
- "gensound-engine",
- "gensound-time",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gensound-clap-host"
-version = "0.21.0"
-dependencies = [
- "clap-sys",
- "libc",
- "libloading 0.9.0",
- "log",
- "serde",
- "gensound-dsp",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "gensound-cli"
-version = "0.21.0"
-dependencies = [
- "clap",
- "clap_complete",
- "clap_mangen",
- "craft-audio",
- "log",
- "same-file",
- "serde",
- "serde_json",
- "gensound-automation",
- "gensound-dsp",
- "gensound-engine",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gensound-dsp"
-version = "0.21.0"
-dependencies = [
- "log",
- "proptest",
- "rustfft",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "gensound-engine"
-version = "0.21.0"
-dependencies = [
- "cfb",
- "craft-aaf",
- "craft-audio",
- "craft-docpath",
- "craft-score",
- "craft-scraft-format",
- "craft-xml",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "gensound-au-host",
- "gensound-clap-host",
- "gensound-dsp",
- "gensound-interchange",
- "gensound-midi",
- "gensound-mix",
- "gensound-model",
- "gensound-time",
- "gensound-video",
- "gensound-vst3-host",
- "thiserror 2.0.21",
- "winsafe",
- "zip",
-]
-
-[[package]]
-name = "gensound-interchange"
-version = "0.21.0"
-dependencies = [
- "cfb",
- "craft-aaf",
- "serde",
- "serde_json",
- "gensound-model",
- "gensound-time",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gensound-midi"
-version = "0.21.0"
-dependencies = [
- "craft-midi",
- "proptest",
-]
-
-[[package]]
-name = "gensound-mix"
-version = "0.21.0"
-dependencies = [
- "craft-audio",
- "log",
- "rayon",
- "gensound-au-host",
- "gensound-clap-host",
- "gensound-dsp",
- "gensound-midi",
- "gensound-model",
- "gensound-time",
- "gensound-vst3-host",
-]
-
-[[package]]
-name = "gensound-model"
-version = "0.21.0"
-dependencies = [
- "craft-scraft-format",
-]
-
-[[package]]
-name = "gensound-playback"
-version = "0.21.0"
-dependencies = [
- "cpal",
- "craft-audio",
- "log",
- "midir",
- "serde",
- "serde_json",
- "gensound-dsp",
- "gensound-mix",
- "gensound-model",
- "gensound-time",
-]
-
-[[package]]
-name = "gensound-time"
-version = "0.21.0"
-dependencies = [
- "craft-time",
-]
-
-[[package]]
-name = "gensound-ui-egui"
-version = "0.21.0"
-dependencies = [
- "craft-audio",
- "craft-automation",
- "craft-behavior",
- "craft-control",
- "craft-host",
- "craft-keymap",
- "craft-mime",
- "craft-theme",
- "craft-ui",
- "craft-update",
- "craft-window",
- "egui",
- "egui_extras",
- "egui_kittest",
- "image",
- "log",
- "serde",
- "serde_json",
- "gensound-au-host",
- "gensound-clap-host",
- "gensound-dsp",
- "gensound-engine",
- "gensound-midi",
- "gensound-mix",
- "gensound-model",
- "gensound-playback",
- "gensound-time",
- "gensound-video",
- "gensound-vst3-host",
- "toml",
- "web-time",
- "zbus",
-]
-
-[[package]]
-name = "gensound-video"
-version = "0.21.0"
-dependencies = [
- "craft-media",
- "craft-video",
- "proptest",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gensound-vst3-host"
-version = "0.21.0"
-dependencies = [
- "libc",
- "libloading 0.9.0",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "serde",
- "gensound-dsp",
- "thiserror 2.0.21",
- "vst3",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "gensound-web"
-version = "0.21.0"
-dependencies = [
- "craft-audio",
- "craft-web-api",
- "eframe",
- "egui",
- "js-sys",
- "log",
- "rfd",
- "serde_json",
- "gensound-engine",
- "gensound-model",
- "gensound-playback",
- "gensound-ui-egui",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]
