@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fast source-independent checks for the GEN web family gate."""
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -32,6 +33,25 @@ class GateTests(unittest.TestCase):
             with self.assertRaises(ValueError): family.validate_bundle(root)
             (root/"main.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00\x00\x01\x00")
             self.assertEqual(family.validate_bundle(root),["main.wasm"])
+
+    def test_texture_gzip_is_scoped_and_checked_through_eof(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            index=root/"index.html"
+            entry=root/"gentexture-web-f68208c7043fcc7f_bg.wasm"
+            raw=family.WASM_HEADER+b"\x00\x01\x00"
+            body=gzip.compress(raw, mtime=0)
+            (root/"test.js").write_text("// fixture")
+            index.write_text(f"<script>const resp = await fetch('./{entry.name}'); new DecompressionStream('gzip');</script>")
+            entry.write_bytes(body)
+            self.assertEqual(family.validate_bundle(root,app_name="GenTexture"),[entry.name])
+            with self.assertRaises(ValueError): family.validate_bundle(root,app_name="GenPhoto")
+            for bad in (raw, body[:-4], gzip.compress(b"not wasm", mtime=0), gzip.compress(family.WASM_HEADER, mtime=0)):
+                entry.write_bytes(bad)
+                with self.assertRaises(ValueError): family.validate_bundle(root,app_name="GenTexture")
+            entry.write_bytes(body)
+            index.write_text("<html>wrong loader path and no decoder</html>")
+            with self.assertRaises(ValueError): family.validate_bundle(root,app_name="GenTexture")
 
     def test_source_checks_revisions_and_unchanged_legal_documents(self):
         with tempfile.TemporaryDirectory() as d:

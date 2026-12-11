@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a verified pinned GEN web source entry without promoting it to the portal."""
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -11,12 +12,16 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import zlib
 
 TOOL = Path(__file__).resolve()
 DEFAULT_ROOT = TOOL.parent.parent
 MATRIX_FILE = TOOL.with_suffix(".json")
 WASM_TARGET = "wasm32-unknown-unknown"
 TRUNK = "0.22.2"
+WASM_HEADER = bytes.fromhex("0061736d01000000")
+TEXTURE_STORED_LIMIT = 24 * 1024 * 1024
+TEXTURE_DECODED_LIMIT = 512 * 1024 * 1024
 
 def read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -63,19 +68,54 @@ def run(args, cwd, env):
     print("+", *map(str,args), flush=True)
     subprocess.run(args,cwd=cwd,env=env,check=True)
 
-def validate_bundle(bundle: Path):
+def validate_texture_gzip(path: Path, entry_html: str):
+    # GenTexture's Trunk config deliberately stores gzip in the .wasm file.
+    # Require the pinned generated loader to fetch and decode that exact file.
+    if f"await fetch('./{path.name}')" not in entry_html:
+        raise ValueError(f"No GenTexture loader fetch for gzip WASM: {path.name}")
+    if "new DecompressionStream('gzip')" not in entry_html:
+        raise ValueError("Missing GenTexture Trunk gzip decoder")
+    if path.stat().st_size > TEXTURE_STORED_LIMIT:
+        raise ValueError(f"Gzip WASM exceeds GenTexture's 24 MiB transfer budget: {path.name}")
+    try:
+        # Read through EOF to verify the gzip footer/CRC, without allocating a
+        # whole uncompressed module in memory. Do not accept a magic prefix alone.
+        with gzip.open(path, "rb") as stream:
+            if stream.read(len(WASM_HEADER)) != WASM_HEADER:
+                raise ValueError(f"Gzip body is not WebAssembly v1: {path.name}")
+            size = len(WASM_HEADER)
+            while chunk := stream.read(1024 * 1024):
+                size += len(chunk)
+                if size > TEXTURE_DECODED_LIMIT:
+                    raise ValueError(f"Decoded GenTexture WASM exceeds 512 MiB: {path.name}")
+            if size == len(WASM_HEADER):
+                raise ValueError(f"Gzip body has no WebAssembly sections: {path.name}")
+    except (OSError, EOFError, zlib.error) as error:
+        raise ValueError(f"Invalid GenTexture gzip WASM: {path.name}") from error
+
+def validate_bundle(bundle: Path, *, app_name: str | None = None):
     if not (bundle / "index.html").is_file() or not (bundle / "index.html").stat().st_size:
         raise ValueError("Real browser entry missing")
     files = sorted(bundle.rglob("*"))
     if any(p.is_symlink() for p in files):
         raise ValueError("Unexpected symbolic link in generated bundle")
     wasm = []
+    texture_decoders = 0
     for path in files:
         if path.suffix == ".wasm":
             with path.open("rb") as stream:
-                if stream.read(8) != b"\x00asm\x01\x00\x00\x00" or path.stat().st_size <= 8:
-                    raise ValueError(f"Invalid WebAssembly file: {path.name}")
+                header = stream.read(len(WASM_HEADER))
+            if (app_name == "GenTexture" and path.parent == bundle
+                    and re.fullmatch(r"gentexture-web-[0-9a-f]+_bg\.wasm", path.name)):
+                if not header.startswith(b"\x1f\x8b\x08"):
+                    raise ValueError(f"Expected GenTexture gzip WASM: {path.name}")
+                validate_texture_gzip(path, (bundle / "index.html").read_text(encoding="utf-8"))
+                texture_decoders += 1
+            elif header != WASM_HEADER or path.stat().st_size <= len(WASM_HEADER):
+                raise ValueError(f"Invalid WebAssembly file: {path.name}")
             wasm.append(path.relative_to(bundle).as_posix())
+    if app_name == "GenTexture" and texture_decoders != 1:
+        raise ValueError("Expected one GenTexture loader-compressed WASM module")
     if not wasm or not any(p.is_file() and p.suffix in (".js",".mjs") for p in files):
         raise ValueError("Expected WebAssembly and browser loader")
     return wasm
@@ -137,7 +177,7 @@ def build(root: Path, name: str, out: Path, row: dict, expected: dict, install: 
             dist = temp / "target" / row["output"]
         if digest(lock) != lock_sha:
             raise ValueError(f"{name}: Cargo.lock changed in the build")
-        wasm = validate_bundle(dist)
+        wasm = validate_bundle(dist, app_name=name)
         legal = dist / "GEN-LICENSES"
         legal.mkdir()
         for file in ("LICENSE-MIT","LICENSE-APACHE","NOTICE","ATTRIBUTION.md",provenance):
