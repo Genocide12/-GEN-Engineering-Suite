@@ -1,0 +1,87 @@
+name: Stage the verified GenCAD and GenDeck portal
+on:
+  push:
+    branches: ['gen/stage-deck-16509892023']
+    paths: ['.github/workflows/stage-cad-deck.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: gen-stage-tested-editor
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'Genocide12/-GEN-Engineering-Suite' && github.ref == 'refs/heads/gen/stage-deck-16509892023'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /portal/
+            /suite.json
+            /apps/*/Cargo.toml
+            /apps/*/package.json
+            /apps/*/CMakeLists.txt
+            /apps/*/pyproject.toml
+      - name: Pin prior released GenCAD and exact successful GenDeck artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Genocide12/-GEN-Engineering-Suite
+          sha=04064dfe4e40081b01d296a0c117b1cb763fa2b7
+          gh api "repos/$repo/actions/runs/48755288504" | jq -e --arg sha "$sha" '.conclusion == "success" and .head_sha == $sha'
+          gh api "repos/$repo/actions/artifacts/16509892023" | jq -e --arg sha "$sha" '.expired == false and .workflow_run.id == 48755288504 and .workflow_run.head_sha == $sha and .digest == "sha256:0b2fb04edd5da38fa06a78d52ca7f762d8803e1e0d29e6948271a32c2f0994a4"'
+          gh api "repos/$repo/actions/artifacts/16509892023/zip" > "$RUNNER_TEMP/deck.zip"
+          echo "0b2fb04edd5da38fa06a78d52ca7f762d8803e1e0d29e6948271a32c2f0994a4  $RUNNER_TEMP/deck.zip" | sha256sum -c -
+          mkdir -p web-dist
+          git fetch --no-tags --depth=1 "https://github.com/$repo.git" refs/heads/gen/portal-cad-mobile-release
+          test "$(git rev-parse FETCH_HEAD)" = 1a5f53b2da326e7bde5a288769f125f7731ce7cf
+          git archive FETCH_HEAD apps/GenCAD | tar -xf - -C web-dist --strip-components=1
+          python3 - "$RUNNER_TEMP/deck.zip" <<'PY'
+          import pathlib, stat, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert sum(i.file_size for i in z.infolist()) < 100_000_000
+              assert len({i.filename for i in z.infolist()}) == len(z.infolist())
+              for i in z.infolist():
+                  p = pathlib.PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename and not stat.S_ISLNK(i.external_attr >> 16), p
+              assert z.testzip() is None
+              z.extractall('web-dist/GenDeck')
+          PY
+          sha256sum -c <<'HASHES'
+          43c4585f968825a419f27ca79eda957902062ea63d1fa49ac567131dca92181b  web-dist/GenCAD/gencad-web-da11a8b955f1bb7c_bg.wasm
+          7b562ca357211e6ebc5c8ea83068a31645536a01682dd36aca54850d11b45d76  web-dist/GenDeck/gendeck-web-25009949434d5187_bg.wasm
+          HASHES
+          for name in LICENSE-MIT LICENSE-APACHE NOTICE; do
+            test -s "web-dist/GenCAD/$name"
+            test -s "web-dist/GenDeck/GEN-LICENSES/$name"
+          done
+          test -s web-dist/GenDeck/GEN-LICENSES/licenses/symphonia/MPL-2.0.txt
+          test -s web-dist/GenDeck/GEN-LICENSES/licenses/pdf-writer/LICENSE-ICC.txt
+      - name: Verify the launcher and stage both editor builds
+        run: |
+          set -euo pipefail
+          node --test portal/build.test.mjs
+          site="$RUNNER_TEMP/gen-site"
+          node portal/build.mjs "$site" --web=GenCAD --web=GenDeck
+          diff -qr web-dist/GenCAD "$site/apps/GenCAD"
+          diff -qr web-dist/GenDeck "$site/apps/GenDeck"
+          printf '%s\n' '{"framework":null,"cleanUrls":false,"headers":[{"source":"/apps/GenCAD/gencad-web-da11a8b955f1bb7c_bg.wasm","headers":[{"key":"Content-Type","value":"application/wasm"}]},{"source":"/apps/GenDeck/gendeck-web-25009949434d5187_bg.wasm","headers":[{"key":"Content-Type","value":"application/wasm"}]}]}' > "$site/vercel.json"
+      - name: Save tested release to a new static-only branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dst=refs/heads/gen/portal-cad-deck-16509892023
+          url=https://github.com/Genocide12/-GEN-Engineering-Suite.git
+          test -z "$(git ls-remote --heads "$url" "$dst")"
+          cd "$RUNNER_TEMP/gen-site"
+          git init -q
+          git add -f -- .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage verified GenCAD and GenDeck editor builds and GEN launcher'
+          gh auth setup-git --hostname github.com
+          git push "$url" "HEAD:$dst"
