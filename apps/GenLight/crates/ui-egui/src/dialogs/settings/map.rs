@@ -106,7 +106,7 @@ pub(super) fn map_tab(app: &mut GenLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let id = egui::Id::unique("settings:mapDraft");
     let mut d: MapDraft = ui.data_mut(|m| m.get_temp::<MapDraft>(id)).unwrap_or_default();
     if !d.seeded {
-        if let lightcraft_engine::map::TileSource::Custom { url_template, attribution, max_zoom, .. } = app.session.map.source() {
+        if let genlight_engine::map::TileSource::Custom { url_template, attribution, max_zoom, .. } = app.session.map.source() {
             d.template = url_template.clone();
             d.attribution = attribution.clone();
             d.max_zoom = max_zoom.to_string();

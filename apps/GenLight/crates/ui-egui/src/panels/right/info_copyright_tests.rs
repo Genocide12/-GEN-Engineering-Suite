@@ -2,7 +2,7 @@
 use super::*;
 use craft::ui::runtime::{inspect, overlay};
 use egui::{Event, Key, Pos2, Rect};
-use lightcraft_catalog::{CopyrightStatus as Status, Op, Photo, Source};
+use genlight_catalog::{CopyrightStatus as Status, Op, Photo, Source};
 
 struct Fixture {
     app: GenLightApp,

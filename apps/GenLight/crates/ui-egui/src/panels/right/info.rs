@@ -453,7 +453,7 @@ fn metadata_for(app: &mut GenLightApp, ui: &mut egui::Ui) {
 /// Copyright Status: Unknown / Copyrighted / Public Domain (`xmpRights:Marked`). `mixed`: the
 /// selected photos' statuses differ, and any status picked is given to all of them. A status
 /// picked goes to the photos `targets`.
-fn copyright_status(app: &mut LightcraftApp, ui: &mut egui::Ui, current: lightcraft_catalog::CopyrightStatus, mixed: bool, targets: &[PhotoId]) {
+fn copyright_status(app: &mut GenLightApp, ui: &mut egui::Ui, current: genlight_catalog::CopyrightStatus, mixed: bool, targets: &[PhotoId]) {
     use craft::behavior::Mixed;
     use craft::i18n::{Word, WordRows};
     use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
@@ -466,7 +466,7 @@ fn copyright_status(app: &mut LightcraftApp, ui: &mut egui::Ui, current: lightcr
     let measuring = ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx());
     let editable = ui.is_enabled() && !targets.is_empty() && !measuring;
     let entries: Vec<_> =
-        lightcraft_catalog::CopyrightStatus::ALL.into_iter().map(|status| Entry::new(status, crate::i18n::tr(status.label()))).collect();
+        genlight_catalog::CopyrightStatus::ALL.into_iter().map(|status| Entry::new(status, crate::i18n::tr(status.label()))).collect();
     let value = if mixed { Mixed::Mixed } else { Mixed::Same(current) };
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width().max(1.0), 24.0), Sense::hover());
     // The fixed field has already reserved its measured size. A speculative pass must not
