@@ -1,0 +1,85 @@
+name: Verify the packaged GenCAD executables on clean Windows
+on:
+  push:
+    branches: [ci/gencad-windows-artifact-smoke]
+    paths: ['.github/workflows/gencad-windows-artifact-smoke.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Fetch and verify the exact successful build archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = 'Genocide12/-GEN-Engineering-Suite'
+          $sha = '488ab07f2900e47049cfca3513c454c1fb2c0f09'
+          $digest = '2928a0e77390bb854dbc07dddacfeb7490324f41d14a898b4a43a2b61bd9b306'
+          $run = gh api "repos/$repo/actions/runs/48748788421" | ConvertFrom-Json
+          $artifact = gh api "repos/$repo/actions/artifacts/16513677747" | ConvertFrom-Json
+          if ($run.conclusion -ne 'success' -or $run.head_sha -ne $sha -or $artifact.expired -or
+              $artifact.workflow_run.id -ne 48748788421 -or $artifact.workflow_run.head_sha -ne $sha -or
+              $artifact.digest -ne "sha256:$digest") { throw 'Unexpected artifact provenance' }
+          $zip = Join-Path $env:RUNNER_TEMP 'GenCAD-verified.zip'
+          gh api "repos/$repo/actions/artifacts/16513677747/zip" > $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $digest) { throw 'Archive digest mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'GenCAD-verified'
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          foreach ($entry in @('GenCAD.exe','gencad-cli.exe','NOTICE','ATTRIBUTION.md','LICENSE-MIT','LICENSE-APACHE','licenses')) {
+            if (!(Test-Path -LiteralPath (Join-Path $dir $entry))) { throw "Missing $entry" }
+          }
+          Write-Host "Verified archive SHA256: $digest"
+      - name: Round-trip a synthetic drawing using the shipped CLI
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = Join-Path $env:RUNNER_TEMP 'GenCAD-verified'
+          $env:GENCAD_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'GenCAD-test-config'
+          $fixture = Join-Path $env:RUNNER_TEMP 'synthetic-line.dxf'
+          $saved = Join-Path $env:RUNNER_TEMP 'synthetic-line-roundtrip.dxf'
+          @('0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','0','ENDSEC',
+            '0','SECTION','2','ENTITIES','0','LINE','5','100','8','0',
+            '10','1','20','2','30','0','11','7','21','9','31','0','0','ENDSEC','0','EOF') |
+            Set-Content -Encoding ascii -LiteralPath $fixture
+          $cli = Join-Path $dir 'gencad-cli.exe'
+          & $cli --help | Out-Null
+          $before = & $cli run $fixture --cmd 'entities {"limit":10}' --save $saved | ConvertFrom-Json
+          $after = & $cli run $saved --cmd 'entities {"limit":10}' | ConvertFrom-Json
+          if ($before.count -ne 1 -or $after.count -ne 1 -or $before.entities[0].geometry.type -ne 'line' -or
+              ($before.entities[0].geometry | ConvertTo-Json -Compress -Depth 8) -ne
+              ($after.entities[0].geometry | ConvertTo-Json -Compress -Depth 8)) { throw 'DXF geometry did not survive re-open' }
+          if ($after.entities[0].geometry.a.x -ne 1 -or $after.entities[0].geometry.a.y -ne 2 -or
+              $after.entities[0].geometry.b.x -ne 7 -or $after.entities[0].geometry.b.y -ne 9) { throw 'Unexpected geometry on re-open' }
+          Write-Host 'Saved and reopened one nondegenerate line at exact original coordinates.'
+      - name: Launch the extracted graphical application with that drawing
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'GenCAD-verified'
+          $env:GENCAD_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'GenCAD-gui-config'
+          $drawing = Join-Path $env:RUNNER_TEMP 'synthetic-line-roundtrip.dxf'
+          $p = Start-Process -FilePath (Join-Path $dir 'GenCAD.exe') -ArgumentList ('"' + $drawing + '"') -WorkingDirectory $dir -PassThru
+          try {
+            for ($n = 0; $n -lt 40; $n++) {
+              $p.Refresh()
+              if ($p.HasExited) { throw "GUI exited during startup: $($p.ExitCode)" }
+              if ($p.MainWindowHandle -ne [IntPtr]::Zero) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($p.MainWindowHandle -eq [IntPtr]::Zero) { throw 'No graphical window was detected' }
+            Start-Sleep -Seconds 2
+            $p.Refresh()
+            if ($p.HasExited) { throw "GUI exited after opening: $($p.ExitCode)" }
+            Write-Host "Window detected: $($p.MainWindowTitle)"
+          } finally {
+            if (!$p.HasExited) {
+              if (!$p.CloseMainWindow() -or !$p.WaitForExit(5000)) { Stop-Process -Id $p.Id }
+            }
+          }
