@@ -2,7 +2,7 @@ name: GenFilm and GenSound browser edit candidates
 
 on:
   push:
-    branches: ['dot/gen-media-browser-candidates']
+    branches: ['ci/gen-media-lock-normalization']
     paths:
       - 'apps/GenFilm/**'
       - 'apps/GenSound/**'
