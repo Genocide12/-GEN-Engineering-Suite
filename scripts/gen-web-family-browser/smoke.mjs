@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 
 const [name, bundle] = process.argv.slice(2);
@@ -98,10 +99,26 @@ try {
           },{width:viewport.width*3,height:viewport.height*3});
           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
           // The visible New Slide primary button in the Home ribbon of this phone viewport.
-          await page.touchscreen.tap(194,95);
-          await page.waitForFunction(async(expected)=> (await (window.gendeck??window.deckcraft).docInspect()).slides.length===expected,edit.after+1,{timeout:10_000});
-          const afterTouch=await page.evaluate(async()=> (await (window.gendeck??window.deckcraft).docInspect()).slides.length);
-          assert.equal(afterTouch,edit.after+1,'toolbar touch must add another real slide');
+          const tap = {x: 194, y: 95};
+          const expected = edit.after + 1;
+          const deadline = performance.now() + 10_000;
+          let afterTouch;
+          try {
+            await page.touchscreen.tap(tap.x, tap.y);
+            // Await the actual model count in Node; do not poll a pending Promise in the page.
+            do {
+              afterTouch = await page.evaluate(async () =>
+                (await (window.gendeck ?? window.deckcraft).docInspect()).slides.length);
+              if (afterTouch >= expected) break;
+              await delay(80);
+            } while (performance.now() < deadline);
+            assert.equal(afterTouch, expected, 'one toolbar touch must add exactly one real slide');
+          } catch (error) {
+            const path = resolve(process.env.GEN_SMOKE_DIAGNOSTICS ?? process.env.RUNNER_TEMP ?? '.', 'gendeck-toolbar-failure.png');
+            console.error(JSON.stringify({tap, expected, afterTouch, path, viewport, dpr: profile.deviceScaleFactor}));
+            await page.screenshot({path, timeout: 5000}).catch(e => console.error('Screenshot:', e.message));
+            throw error;
+          }
           edit.afterTouch=afterTouch;
         }
       }
