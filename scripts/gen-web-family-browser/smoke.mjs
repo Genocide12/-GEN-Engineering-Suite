@@ -41,8 +41,11 @@ try {
     '--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
   ]});
   const result=[];
-  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
-    const context=await browser.newContext({viewport,hasTouch:viewport.width<500});
+  const highDpiApp = ['GenGrid','GenAnything'].includes(name);
+  for(const viewport of [{width:1280,height:800},highDpiApp?{width:393,height:659}:{width:390,height:844}]){
+    const hasTouch=viewport.width<500;
+    const highDpi=hasTouch&&highDpiApp;
+    const context=await browser.newContext({viewport,hasTouch,...(highDpi?{isMobile:true,deviceScaleFactor:3}:{})});
     const page=await context.newPage();
     const errors=[], wasm=[], failed=[], external=[];
     await page.route('**/*',route=>{
@@ -72,6 +75,15 @@ try {
         const el=document.querySelector(selector);
         return el?.width>300 && el?.height>300;
       },canvasSelector,{timeout:60_000});
+      if (highDpi) {
+        await page.waitForFunction(selector=>{
+          const el=document.querySelector(selector);
+          const css=el?.getBoundingClientRect();
+          return css && devicePixelRatio===3 &&
+            el.width===Math.round(css.width*devicePixelRatio) &&
+            el.height===Math.round(css.height*devicePixelRatio);
+        },canvasSelector,{timeout:10_000});
+      }
       const screenshot=await canvas.screenshot();
       assert.ok(screenshot.length>1500,'Canvas did not paint a useful image');
       assert.ok(wasm.length>0,'No real browser WASM request succeeded');

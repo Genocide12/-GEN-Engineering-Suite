@@ -18,6 +18,32 @@ export async function verifyFunction({name, page, canvas, hasTouch}) {
     });
     assert.equal(result.before.value, 18, 'initial formula must evaluate');
     assert.equal(result.after.value, 42, 'editing its input must recalculate the same formula');
+    if (hasTouch) {
+      // At the fixed phone viewport, tap the second visible cell in column A
+      // and the end of the rendered formula field, then append 35 to 11.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.touchscreen.tap(53,240);
+      await page.touchscreen.tap(270,179);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.keyboard.press('End');
+      await page.keyboard.type('35');
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+      await page.keyboard.press('Enter');
+      const read = () => page.evaluate(async () => {
+        const get = cell => window.gengrid.execute('cell.get', {cell});
+        return {input:(await get('A2')).value, formula:(await get('B1')).value};
+      });
+      const {setTimeout: delay} = await import('node:timers/promises');
+      let edited;
+      const deadline = performance.now() + 5000;
+      do {
+        edited = await read();
+        if (edited.input === 1135 && edited.formula === 1166) break;
+        await delay(80);
+      } while (performance.now() < deadline);
+      assert.deepEqual(edited,{input:1135,formula:1166},'touch-selected A2 edit must update the visible workbook');
+      return {initial:result.before.value,recalculated:result.after.value,touchEdit:edited};
+    }
     return {initial: result.before.value, recalculated: result.after.value};
   }
   assert.equal(name, 'GenAnything');
