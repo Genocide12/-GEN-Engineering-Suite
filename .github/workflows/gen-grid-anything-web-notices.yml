@@ -2,7 +2,7 @@ name: Verify GenGrid and GenAnything browser licenses and operation
 
 on:
   push:
-    branches: ['dot/gen-grid-anything-web-notices']
+    branches: ['dot/gen-grid-anything-web-notices', 'dot/gen-grid-anything-hidpi']
     paths:
       - '.github/workflows/gen-grid-anything-web-notices.yml'
       - 'scripts/gen-web-family*'
@@ -32,7 +32,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            apps/${{ matrix.app }}
+            apps/GenGrid
+            apps/GenAnything
             scripts
       - name: Install checked Trunk 0.22.2 release
         run: |
@@ -53,7 +54,9 @@ jobs:
           cd "$bundle/GEN-LICENSES/licenses"
           sha256sum --strict -c WEB-SHA256SUMS
           if [ "$APP" = GenAnything ]; then test -s "$bundle/OFL-DMSans.txt"; fi
-      - name: Check real browser behavior at the portal subpath in both profiles
+      - name: Verify the canvas sizing guard
+        run: node --test scripts/gen-web-family-browser/grid-anything-canvas.test.cjs
+      - name: Check editor behavior at the portal subpath, including a DPR 3 phone
         run: |
           set -euo pipefail
           export CHROME_BIN=$(command -v google-chrome || command -v chromium)
