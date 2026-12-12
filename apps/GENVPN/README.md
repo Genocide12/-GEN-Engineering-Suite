@@ -22,5 +22,9 @@ GEN VPN is an early-stage client and management platform inside the GEN ecosyste
 - `services/bot`: Telegram bot (planned).
 - `infra`: deployment and server provisioning (planned).
 
+## Finance model
+- Open `/finance.html` for the interactive infrastructure cost calculator.
+- See `../../docs/GENVPN_FINANCIAL_MODEL.md` for assumptions, source prices, architecture and development milestones.
+
 ## Development
 This directory is deployed as a static Vercel project. No build command is required.
