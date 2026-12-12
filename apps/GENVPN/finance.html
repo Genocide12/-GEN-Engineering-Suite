@@ -20,12 +20,12 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.05;letter-spacing:-.045em;margin
 <h2 style="margin:0 0 18px">Параметры модели</h2>
 <div class="inputs">
 <div class="field"><label for="price">Средняя выручка с пользователя в месяц, ₽</label><div class="value" id="priceValue">80 ₽</div><input id="price" type="range" min="50" max="999" step="1" value="80"></div>
-<div class="field"><label for="traffic">Средний трафик на пользователя, ГБ/мес.</label><div class="value" id="trafficValue">50 ГБ</div><input id="traffic" type="range" min="10" max="200" step="5" value="50"></div>
+<div class="field"><label for="traffic">Средний трафик на пользователя, ГБ/мес.</label><div class="value" id="trafficValue">50 ГБ</div><input id="traffic" type="range" min="10" max="3000" step="10" value="50"></div>
 <div class="field"><label for="fee">Комиссия приёма платежа, %</label><div class="value" id="feeValue">3,5%</div><input id="fee" type="range" min="0" max="10" step=".5" value="3.5"></div>
 <div class="field"><label for="adBudget">Рекламный бюджет в месяц, ₽</label><div class="value" id="adBudgetValue">10 000 ₽</div><input id="adBudget" type="range" min="0" max="300000" step="1000" value="10000"></div>
 <div class="field"><label for="cac">Целевой CAC, ₽ за платящего клиента</label><div class="value" id="cacValue">150 ₽</div><input id="cac" type="range" min="50" max="1000" step="10" value="150"></div>
 </div>
-<p class="hint">Цена задаётся как средняя месячная выручка: для тарифа 700–800 ₽/год укажи 58–67 ₽. Расчётная ёмкость узла: 14 ТБ полезного месячного трафика (20 ТБ лимит минус 30% резерв). Цена узла: 5,99 € с IPv4. Курс для планирования: 89,34 ₽/€.</p>
+<p class="hint">Цена задаётся как средняя месячная выручка, а трафик — как фактическое среднее потребление, не автоматически как лимит тарифа. Расчётная ёмкость узла: 14 ТБ полезного месячного трафика (20 ТБ лимит минус 30% резерв). Цена узла: 5,99 € с IPv4. Курс для планирования: 89,34 ₽/€.</p>
 </section>
 <section class="metrics">
 <div class="metric"><small>Активных пользователей</small><strong id="usersMetric">100</strong></div>
@@ -42,11 +42,23 @@ h1{font-size:clamp(34px,5vw,54px);line-height:1.05;letter-spacing:-.045em;margin
 <div class="note">* Это предварительная модель, а не прогноз прибыли. Включены серверные узлы, один управляющий сервер, резерв 25%, базовые домен/резервные копии и условная стоимость БД. Не включены налоги, юристы, поддержка, возвраты, зарплаты, маркетинг, платёжная инфраструктура сверх указанной комиссии, простои и дополнительные каналы связи.</div>
 </section>
 <section class="panel">
+<h2 style="margin:0 0 14px">Тарифная сетка GEN VPN</h2>
+<div class="tablewrap"><table><thead><tr><th>Тариф</th><th>Цена/мес.</th><th>Трафик/мес.</th><th>Цена за 1 ГБ при полном использовании</th></tr></thead><tbody>
+<tr><td>GEN Mini</td><td>79 ₽</td><td>179 ГБ</td><td>≈ 0,44 ₽</td></tr>
+<tr><td>GEN Plus</td><td>149 ₽</td><td>449 ГБ</td><td>≈ 0,33 ₽</td></tr>
+<tr><td>GEN Pro</td><td>249 ₽</td><td>1 249 ГБ</td><td>≈ 0,20 ₽</td></tr>
+<tr><td>GEN Max</td><td>349 ₽</td><td>3 000 ГБ (3 ТБ)</td><td>≈ 0,12 ₽</td></tr>
+</tbody></table></div>
+<p class="hint">Лимиты — месячные. Это рабочая продуктовая гипотеза, не действующая оферта. Для оценки серверов используйте фактическое потребление и отдельно проверяйте пиковую нагрузку.</p>
+</section>
+<section class="panel">
 <h2 style="margin:0 0 12px">Как считается</h2>
 <div class="tablewrap"><table><tbody>
 <tr><td>Полезная ёмкость одного VPN-узла</td><td>14 000 ГБ/мес.</td></tr>
-<tr><td>Ценовой ориентир GEN Mini</td><td>700–800 ₽/год = 58–67 ₽/мес.</td></tr>
-<tr><td>Бюджетная месячная цена для сравнения</td><td>около 80 ₽/мес.</td></tr>
+<tr><td>GEN Mini</td><td>79 ₽/мес. · 179 ГБ</td></tr>
+<tr><td>GEN Plus</td><td>149 ₽/мес. · 449 ГБ</td></tr>
+<tr><td>GEN Pro</td><td>249 ₽/мес. · 1 249 ГБ</td></tr>
+<tr><td>GEN Max</td><td>349 ₽/мес. · 3 000 ГБ (3 ТБ)</td></tr>
 <tr><td>Стоимость одного узла с IPv4</td><td>≈ 535 ₽/мес.</td></tr>
 <tr><td>Управляющий сервер</td><td>≈ 535 ₽/мес.</td></tr>
 <tr><td>Домен, резервные копии и прочее</td><td>450 ₽/мес. (допущение)</td></tr>
