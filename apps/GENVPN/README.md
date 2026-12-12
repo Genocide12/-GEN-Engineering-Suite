@@ -6,7 +6,8 @@ GEN VPN is an early-stage client and management platform inside the GEN ecosyste
 - Responsive PWA landing/dashboard.
 - Local-only profile-link input: the page does not transmit or persist the supplied value.
 - Clear separation between the web dashboard and a real VPN tunnel.
-- Planned native clients: Windows and Android first; iOS requires a separate Network Extension implementation.
+- First product milestone uses established compatible clients such as Happ and Hiddify; no proprietary VPN client is in the MVP.
+- Separate price-segment products may later receive their own branded interfaces, while sharing the same backend, account system, billing and server infrastructure.
 
 ## Important security notes
 - Never commit subscription URLs, VLESS/VMess/Trojan URIs, private keys, bot tokens, or user credentials.
@@ -22,9 +23,10 @@ GEN VPN is an early-stage client and management platform inside the GEN ecosyste
 - `services/bot`: Telegram bot (planned).
 - `infra`: deployment and server provisioning (planned).
 
-## Finance model
-- Open `/finance.html` for the interactive infrastructure cost calculator.
-- See `../../docs/GENVPN_FINANCIAL_MODEL.md` for assumptions, source prices, architecture and development milestones.
+## Finance and pricing
+- Open `/finance.html` for the interactive infrastructure, pricing, advertising-budget and CAC calculator.
+- See `../../docs/GENVPN_FINANCIAL_MODEL.md` for infrastructure assumptions and development milestones.
+- See `../../docs/GENVPN_PRICING_AND_GROWTH.md` for price segments, product strategy and customer-acquisition economics.
 
 ## Development
 This directory is deployed as a static Vercel project. No build command is required.
