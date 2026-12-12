@@ -1,0 +1,6 @@
+{
+  "name": "GenAnything",
+  "upstream": "storytold/craft-anything",
+  "branch": "main",
+  "revision": "c4412fce8bdec458df093e0e1fcd2a2090105159"
+}
