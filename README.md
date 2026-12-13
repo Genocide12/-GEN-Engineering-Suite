@@ -1,3 +1,14 @@
+<!-- GEN-CATALOG-OVERVIEW -->
+## О проекте / About
+
+**RU.** Портал 17 инженерных и творческих приложений, включая GenCAD, GenPhoto, GenPDF и другие. Веб-редакторы публикуются по мере проверки; наличие исходников не подтверждает работоспособность. [GenCAD](https://gen-engineering-suite.vercel.app/apps/GenCAD/).
+
+**EN.** Portal for 17 engineering and creative applications, including GenCAD, GenPhoto, GenPDF and others. Web editors are published as verified; source availability does not establish functionality. [GenCAD](https://gen-engineering-suite.vercel.app/apps/GenCAD/).
+
+[Каталог / Portfolio](https://genocide12.github.io/) · [GitHub](https://github.com/Genocide12/-GEN-Engineering-Suite) · [Открыть / Open](https://gen-engineering-suite.vercel.app/)
+
+<!-- /GEN-CATALOG-OVERVIEW -->
+
 # GEN Suite
 
 **[Открыть портал GEN Suite](https://gen-engineering-suite.vercel.app/)**
