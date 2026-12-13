@@ -1,0 +1,12 @@
+{
+  "app": "GenDeck",
+  "upstreamRevision": "d35f2a87829daacc876cc76e3a057bbd02030a21",
+  "cargoLockSha256": "daca0715989718b0ab6ea860c2116d80eee61ecf4b2b62c8b3c439c8afe671a0",
+  "rust": "1.95.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "gendeck-web-25009949434d5187_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

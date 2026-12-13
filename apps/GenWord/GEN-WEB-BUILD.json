@@ -1,0 +1,12 @@
+{
+  "app": "GenWord",
+  "upstreamRevision": "bdc7fc614bc86e0a6967605851a62e9bcc60d1a6",
+  "cargoLockSha256": "07d9d24c2a806ab5a35d5f28696bea86c9f434a6f168c449b49406bf54295575",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "genword-web-46225b001121b88e_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

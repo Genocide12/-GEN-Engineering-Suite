@@ -1,0 +1,12 @@
+{
+  "app": "GenAnything",
+  "upstreamRevision": "c4412fce8bdec458df093e0e1fcd2a2090105159",
+  "cargoLockSha256": "fa667ed008384999b5e5f7158773bc82cfc157a25c0b4ef1e9179dfd734367bc",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "genanything-web-7f0e1ca36e63a622_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "GenPhoto",
+  "upstream": "storytold/photocraft",
+  "branch": "main",
+  "revision": "06a57cda74baa77ebc496e8cda963639177747f8"
+}

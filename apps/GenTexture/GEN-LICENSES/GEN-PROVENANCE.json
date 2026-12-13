@@ -1,0 +1,6 @@
+{
+  "name": "GenTexture",
+  "upstream": "storytold/texturecraft",
+  "branch": "main",
+  "revision": "7510040a6d62ac0cdf78c63c33afad711cae231f"
+}

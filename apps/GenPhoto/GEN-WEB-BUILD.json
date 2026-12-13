@@ -1,0 +1,12 @@
+{
+  "app": "GenPhoto",
+  "upstreamRevision": "06a57cda74baa77ebc496e8cda963639177747f8",
+  "cargoLockSha256": "9492ec20098fca079437c26a7c6471f655e1d57e5bd5e7fc4eea24fba8b46c14",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.130",
+  "wasm": [
+    "genphoto-web-8e23266cd49388b4_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

@@ -1,0 +1,12 @@
+{
+  "app": "GenTexture",
+  "upstreamRevision": "7510040a6d62ac0cdf78c63c33afad711cae231f",
+  "cargoLockSha256": "1c57c9a3f6108791a9798ed806bfae2a15ea11cf84c3f09099ee8e6d72431515",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "gentexture-web-2b821b7e15187dcd_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

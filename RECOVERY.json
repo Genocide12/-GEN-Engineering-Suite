@@ -1,0 +1,15 @@
+{
+  "scope": "exact CI-tested distributions; no complete desktop parity assertion",
+  "apps": [
+    "GenCAD",
+    "GenPhoto",
+    "GenFilm",
+    "GenFig",
+    "GenWord",
+    "GenSound",
+    "GenDeck",
+    "GenGrid",
+    "GenTexture",
+    "GenAnything"
+  ]
+}

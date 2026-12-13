@@ -1,0 +1,12 @@
+{
+  "app": "GenGrid",
+  "upstreamRevision": "5f6154dd0638e8c77ed71821bcfdfa591a822792",
+  "cargoLockSha256": "007fd3782dedb17cc40e6ca52c77019441d580585de5c4a314590947edfa7339",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "gengrid-web-cfed69b14d26adc9_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}

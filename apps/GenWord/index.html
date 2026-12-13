@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>GenWord</title>
+  <link rel="icon" href="./genword-fa59e09a3f921e03.ico" integrity="sha384-99DzWb82rFgkdw7hjKziyDQaHbMTklb9MWeLKF7LcVUnq80H4nDrc/pjHJtAj/AA"/>
+  
+<script type="module">
+import init, * as bindings from './genword-web-e9dbf17a3b99bc34.js';
+
+const wasm = await init({ module_or_path: './genword-web-46225b001121b88e_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #e6e6e6; }
+    #genword_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #genword_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #555; font: 14px system-ui, sans-serif; pointer-events: none; }
+  </style>
+<link rel="modulepreload" href="./genword-web-e9dbf17a3b99bc34.js" crossorigin="anonymous" integrity="sha384-bf/gsXnwAce22RQ+7ezleCCJqOPiG4r2o2Qf+0s0rlxyAb4xbp6SjrIeoU14GxqV"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./genword-web-46225b001121b88e_bg.wasm" crossorigin="anonymous" integrity="sha384-bEwOC5dZXlJMI6hbUetCtjQnN4lL6klciqNnHYQc6jjEQFij+LhxxTMRYnVWmHsF" as="fetch" type="application/wasm"></head>
+<body>
+  <canvas id="genword_canvas"></canvas>
+  <div id="genword_loading">Loading GenWord&hellip;</div>
+</body>
+</html>

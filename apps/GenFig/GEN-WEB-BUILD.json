@@ -1,0 +1,12 @@
+{
+  "app": "GenFig",
+  "upstreamRevision": "90fb5a16f8b3cb970db046bb15b91b9b9a35020a",
+  "cargoLockSha256": "345d1e9844eb6c2166e3fb6f7201c4a5902e90fe7b9631e55e57728250a0aaf5",
+  "rust": "1.100.0",
+  "wasmBindgen": "0.2.129",
+  "wasm": [
+    "genfig-web-957a411c93a86aa6_bg.wasm"
+  ],
+  "sourceVariant": "gen",
+  "result": "compiled-not-approved-for-publication"
+}
