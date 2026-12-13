@@ -48,7 +48,7 @@ jobs:
             gh api "repos/$repo/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/$app.zip"
             echo "$digest  $RUNNER_TEMP/$app.zip" | sha256sum -c -
             python3 - "$RUNNER_TEMP/$app.zip" "$app" "$sha" <<'PY'
-          import pathlib, stat, sys, zipfile, json, gzip
+          import pathlib, stat, sys, zipfile, json, gzip, hashlib, shutil
           app, sha = sys.argv[2:]
           out = pathlib.Path('web-dist') / app
           with zipfile.ZipFile(sys.argv[1]) as z:
@@ -58,7 +58,7 @@ jobs:
               for i in infos:
                   p = pathlib.PurePosixPath(i.filename)
                   assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename and not stat.S_ISLNK(i.external_attr >> 16), p
-                  assert i.file_size < 95_000_000, (p, i.file_size)
+                  assert i.file_size < 95_000_000 or (p.suffix == '.wasm' and i.file_size < 300_000_000), (p, i.file_size)
                   assert not ('docs' in p.parts and 'brand' in p.parts), p
                   assert p.name not in ('.env', '.npmrc', '.git-credentials'), p
               assert z.testzip() is None
@@ -78,6 +78,20 @@ jobs:
                   with gzip.open(p,'rb') as f: assert f.read(8)==b'\x00asm\x01\x00\x00\x00'
               else:
                   assert magic==b'\x00asm\x01\x00\x00\x00',p
+          transport=[]
+          for p in wasm:
+              if p.stat().st_size < 95_000_000: continue
+              assert app != 'GenTexture', 'Texture loader handles its own compression'
+              with p.open('rb') as f: original=hashlib.file_digest(f,'sha256').hexdigest()
+              temp=p.with_name(p.name+'.tmp-gzip')
+              with p.open('rb') as src, temp.open('wb') as raw:
+                  with gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=6) as target:
+                      shutil.copyfileobj(src,target)
+              assert temp.stat().st_size < 95_000_000, p
+              with gzip.open(temp,'rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==original
+              temp.replace(p)
+              transport.append({'path':p.relative_to(out).as_posix(),'sha256_uncompressed':original})
+          if transport: (out/'GEN-TRANSPORT.json').write_text(json.dumps(transport))
           print(app,'pinned artifact and original notices verified',sha)
           PY
           done <<'APPS'
@@ -105,8 +119,15 @@ jobs:
           catalog=json.loads((site/'catalog.json').read_text())
           assert len(catalog)==17 and sum(bool(x.get('webUrl')) for x in catalog)==10
           headers=[{'source':'/apps/(.*)','headers':[{'key':'Cross-Origin-Opener-Policy','value':'same-origin'},{'key':'Cross-Origin-Embedder-Policy','value':'require-corp'},{'key':'Cross-Origin-Resource-Policy','value':'cross-origin'}]}]
+          encoded=set()
+          for transport in (site/'apps').glob('*/GEN-TRANSPORT.json'):
+              for item in json.loads(transport.read_text()):
+                  p=transport.parent/item['path']
+                  assert p.is_file()
+                  encoded.add(p)
           for p in sorted((site/'apps').rglob('*.wasm')):
-              headers.append({'source':'/'+p.relative_to(site).as_posix(),'headers':[{'key':'Content-Type','value':'application/wasm'}]})
+              extra=[{'key':'Content-Encoding','value':'gzip'}] if p in encoded else []
+              headers.append({'source':'/'+p.relative_to(site).as_posix(),'headers':[{'key':'Content-Type','value':'application/wasm'}]+extra})
           (site/'vercel.json').write_text(json.dumps({'framework':None,'cleanUrls':False,'headers':headers},indent=2)+'\n')
           (site/'RECOVERY.json').write_text(json.dumps({'scope':'exact CI-tested distributions; no complete desktop parity assertion','apps':[x['name'] for x in catalog if x.get('webUrl')]},indent=2)+'\n')
           PY
