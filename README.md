@@ -1,45 +1,29 @@
 <!-- GEN-CATALOG-OVERVIEW -->
 ## О проекте / About
 
-**RU.** Портал 17 инженерных и творческих приложений, включая GenCAD, GenPhoto, GenPDF и другие. Веб-редакторы публикуются по мере проверки; наличие исходников не подтверждает работоспособность. [GenCAD](https://gen-engineering-suite.vercel.app/apps/GenCAD/).
+**RU.** Исторические исходники 17 инженерных и творческих приложений. Актуальный единый GEN Suite содержит 25 программ по отчёту от 14.12.2026; наличие исходников не подтверждает работоспособность. [GenCAD](https://my-craft-suite-hub.vercel.app/open/gencad).
 
-**EN.** Portal for 17 engineering and creative applications, including GenCAD, GenPhoto, GenPDF and others. Web editors are published as verified; source availability does not establish functionality. [GenCAD](https://gen-engineering-suite.vercel.app/apps/GenCAD/).
+**EN.** Historical sources for 17 engineering and creative applications. The canonical GEN Suite lists 25 programs in the 14 Dec 2026 report; source availability does not establish functionality. [GenCAD](https://my-craft-suite-hub.vercel.app/open/gencad).
 
-[Каталог / Portfolio](https://genocide12.github.io/) · [GitHub](https://github.com/Genocide12/-GEN-Engineering-Suite) · [Открыть / Open](https://gen-engineering-suite.vercel.app/)
+[Каталог / Portfolio](https://genocide12.github.io/) · [GitHub](https://github.com/Genocide12/-GEN-Engineering-Suite) · [Открыть / Open](https://my-craft-suite-hub.vercel.app/)
 
 <!-- /GEN-CATALOG-OVERVIEW -->
 
 # GEN Suite
 
-**[Открыть портал GEN Suite](https://gen-engineering-suite.vercel.app/)**
+**[Открыть портал GEN Suite](https://my-craft-suite-hub.vercel.app/)**
 
 На iPhone: откройте ссылку в Safari → «Поделиться» → «На экран “Домой”». Каталог работает офлайн после первого открытия. Это не означает, что все редакторы уже работают в браузере.
 
-## Состояние приложений
+## Состояние приложений / App status
 
-У всех 17 приложений есть папки с исходниками. Наличие файлов не заменяет проверку лицензий, сборок и запуска. Каталог открывает только опубликованные веб-редакторы. GenCAD проверен в Chromium на широком и узком экранах; физический iPhone ещё не проверен.
+Актуальная точка входа: **[GEN Suite](https://my-craft-suite-hub.vercel.app/)**. Этот репозиторий содержит исторический набор исходников; отдельные старые развёртывания не являются актуальным порталом.
 
-| Программа | Назначение | Исходники | Веб‑редактор |
-|---|---|---|---|
-| GenCAD | Инженерное черчение | [Исходники](apps/GenCAD/) | [Открыть редактор](https://gen-engineering-suite.vercel.app/apps/GenCAD/) |
-| GenPhoto | Фото и PSD | [Исходники](apps/GenPhoto/) | Не опубликовано |
-| GenVector | Векторная графика | [Исходники](apps/GenVector/) | Не опубликовано |
-| GenFilm | Видеомонтаж | [Исходники](apps/GenFilm/) | Не опубликовано |
-| GenLight | RAW | [Исходники](apps/GenLight/) | Не опубликовано |
-| GenPDF | PDF | [Исходники](apps/GenPDF/) | Не опубликовано |
-| GenEffect | Визуальные эффекты | [Исходники](apps/GenEffect/) | Не опубликовано |
-| GenDesign | Вёрстка | [Исходники](apps/GenDesign/) | Не опубликовано |
-| GenFig | Дизайн интерфейсов | [Исходники](apps/GenFig/) | Не опубликовано |
-| GenWord | Документы | [Исходники](apps/GenWord/) | Не опубликовано |
-| GenSound | Аудио | [Исходники](apps/GenSound/) | Не опубликовано |
-| GenDeck | Презентации | [Исходники](apps/GenDeck/) | Не опубликовано |
-| GenGrid | Таблицы | [Исходники](apps/GenGrid/) | Не опубликовано |
-| GenTexture | 3D-текстуры | [Исходники](apps/GenTexture/) | Не опубликовано |
-| GenAnything | Исследование ПО | [Исходники](apps/GenAnything/) | Не опубликовано |
-| GenSolid | 3D CAD | [Исходники](apps/GenSolid/) | Не опубликовано |
-| GenArt | AI-студия | [Исходники](apps/GenArt/) | Не опубликовано |
+Согласно [сохранённому отчёту от 14.12.2026](https://genocide12.github.io/catalog/status/), в едином каталоге 25 программ, для 8 проверены HTTP-маршруты открытия и HTML-входы. Это не означает полной функциональной проверки. Не восстанавливайте выведенные из эксплуатации самостоятельные редакторы.
 
-[Состояние сборок](https://github.com/Genocide12/-GEN-Engineering-Suite/actions) · [Реестр исходников](suite.json) · [Техническое задание](AGENTS.md)
+The canonical entry point is [GEN Suite](https://my-craft-suite-hub.vercel.app/). This repository retains historical source code. The [saved status report](https://genocide12.github.io/catalog/status/) records 25 programs and HTTP checks for eight editors, not full functional verification. Do not revive retired standalone deployments.
+
+[Состояние / Status](https://genocide12.github.io/catalog/status/) · [Реестр исходников / Historical source registry](suite.json) · [Инструкции / Instructions](AGENTS.md)
 
 ## Требования
 Полные исходники и оригинальная функциональность, независимый брендинг GEN, сохранение лицензий и обязательного авторства. GenCAD Classic 2014 — отдельное сохраняемое рабочее пространство с настоящими командами. Мобильная адаптация и тестирование обязательны. Не считать непроверенные сборки рабочими.
